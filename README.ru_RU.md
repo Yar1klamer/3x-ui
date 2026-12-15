@@ -1,7 +1,26 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
+# 3x-ui WL-форк — редактируемая вкладка «Белые списки»
+
+Форк [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 с добавленным разделом **«Белые списки» (WL)** в панели. Ниже идёт документация upstream 3x-ui; добавления WL описаны здесь и в [WL-TAB.md](WL-TAB.md).
+
+## Что добавляет WL-вкладка
+
+- **Редактируемые чекеры и источники** — источники-чекеры `file` и `http` добавляются, удаляются и выключаются прямо из панели (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
+- **Полные настройки `wl-checker` из панели** — лимиты, потоки, TTL, индекс, push и приоритет источников; пишутся в `checker_config.json` в `XUI_WL_STATUS_DIR` (по умолчанию `/var/lib/wl-sub`).
+- **Свои подписки** — `extra_sources` (ID + список URL) настраиваются в интерфейсе.
+- **Пресеты приоритета** — комбинируемые веса пинга, страны и скорости, список стран и лимит серверов; пресет по умолчанию и необязательный override через `?wl_preset=`.
+- **WL по пользователям** — у каждого клиента (`subId`) свой переключатель WL и пресет, плюс значение по умолчанию для новых пользователей.
+- **Статистика использования** — кто запрашивал подписку, когда, с WL или без, какой пресет и сколько WL-серверов получил.
+- **WL в подписках** — отобранные WL-ссылки добавляются в `/sub/<subId>` (base64/loon) и сортируются по выбранному пресету.
+
+Парные репозитории: [wl-checker](https://github.com/Yar1klamer/wl-checker) (чекер, приёмник, агрегатор подписок) и [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade) (скрипты развёртывания). Патч против upstream, список файлов и информация о сборке: [patches/wl-tab.patch](patches/wl-tab.patch), [CHANGED-FILES.md](CHANGED-FILES.md), [BUILD.md](BUILD.md).
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="Вкладка «Белые списки» — десктоп" width="900"></p>
+<p align="center"><img src="docs/public/images/wl-tab-menu.png" alt="«Белые списки» в меню панели" width="420"></p>
 
 > [!NOTE]
-> **Форк с вкладкой «Белые списки».** Добавлена вкладка панели (только чтение), которая показывает серверы, отобранные внешними WL-чекерами, и свежесть публикации. Подробности — **[WL-TAB.md](WL-TAB.md)**, парный репозиторий — **[wl-checker](https://github.com/Yar1klamer/wl-checker)** (чекер, приёмник, агрегатор подписок). Остальной код — upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+> Вкладка не меняет базу данных панели и конфиг Xray и ничего не перезапускает: она только читает файлы состояния чекеров и пишет `panel-settings.json`, `checker_config.json` и `wl-usage.json` в `XUI_WL_STATUS_DIR`. Остальной код — upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+
+[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
 <p align="center">
   <picture>

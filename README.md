@@ -1,7 +1,26 @@
-[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
+# 3x-ui WL fork — editable «White Lists» tab
+
+Fork of [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 with an added **White Lists (WL)** section in the panel. The upstream 3x-ui documentation follows below; the WL additions are described right here and in [WL-TAB.md](WL-TAB.md).
+
+## What the WL tab adds
+
+- **Editable WL checkers and sources** — add, remove and enable `file` and `http` checker sources right from the panel (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
+- **Full `wl-checker` settings from the panel** — limits, threads, TTL, index, push and source priority, written to `checker_config.json` in `XUI_WL_STATUS_DIR` (default `/var/lib/wl-sub`).
+- **Your own subscriptions** — `extra_sources` (id + URL list) managed in the UI.
+- **Priority presets** — combinable ping / country / speed weights, country list and server limit; a default preset plus an optional `?wl_preset=` override.
+- **Per-user WL** — each client (`subId`) has its own WL on/off switch and preset, with a default for new users.
+- **Usage tracking** — who fetched a subscription, when, with WL or without, which preset, and how many WL servers were returned.
+- **WL in subscriptions** — selected WL links are appended to `/sub/<subId>` (base64/loon) sorted by the chosen preset.
+
+Companion repositories: [wl-checker](https://github.com/Yar1klamer/wl-checker) (checker, receiver, subscription aggregator) and [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade) (deployment scripts). Patch against upstream, file list and build info: [patches/wl-tab.patch](patches/wl-tab.patch), [CHANGED-FILES.md](CHANGED-FILES.md), [BUILD.md](BUILD.md).
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="White Lists tab — desktop" width="900"></p>
+<p align="center"><img src="docs/public/images/wl-tab-menu.png" alt="White Lists in the panel menu" width="420"></p>
 
 > [!NOTE]
-> **Fork with a «White Lists» tab.** This fork adds a read-only **White Lists** panel tab that displays servers selected by external WL checkers and publication freshness. See **[WL-TAB.md](WL-TAB.md)** and the companion repo **[wl-checker](https://github.com/Yar1klamer/wl-checker)** (checker, receiver, subscription aggregator). Patch against upstream, file list and build info: **[patches/wl-tab.patch](patches/wl-tab.patch)**, **[CHANGED-FILES.md](CHANGED-FILES.md)**, **[BUILD.md](BUILD.md)**. All other code is upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+> The WL tab does not change the panel database or the Xray config and restarts nothing: it only reads checker state files and writes `panel-settings.json`, `checker_config.json` and `wl-usage.json` in `XUI_WL_STATUS_DIR`. All other code is upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+
+[English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
 <p align="center">
   <picture>
