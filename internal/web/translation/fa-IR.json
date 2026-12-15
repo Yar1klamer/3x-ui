@@ -133,7 +133,8 @@
     "themeLight": "روشن",
     "themeDark": "تیره",
     "themeUltraDark": "تیره فوق‌العاده",
-    "themeSystem": "سیستم"
+    "themeSystem": "سیستم",
+    "wl": "White Lists"
   },
   "pages": {
     "login": {
@@ -2811,6 +2812,58 @@
       "visit": "مشاهده",
       "yourBrand": "جای برند شما",
       "yourBrandText": "شرکت خود را جلوی چشم هزاران ادمین سروری بگذارید که هر روز 3X-UI را باز می‌کنند."
+    },
+    "wl": {
+      "title": "White Lists",
+      "subtitle": "Servers selected by the home and reserve WL checkers",
+      "sources": {
+        "home": "Home checker",
+        "reserve": "Reserve checker"
+      },
+      "filter": {
+        "all": "All"
+      },
+      "summary": {
+        "unique": "Unique servers",
+        "updated": "Updated",
+        "unavailable": "No data",
+        "freshness": "WL publication",
+        "noFreshness": "No freshness data"
+      },
+      "freshness": {
+        "title": "WL freshness",
+        "fresh": "Fresh",
+        "stale": "Stale",
+        "age": "Age",
+        "min": "min",
+        "publication": "Published",
+        "publishedCount": "Published profiles",
+        "homeLastSeen": "Home last seen",
+        "client": "Subscription probe"
+      },
+      "table": {
+        "server": "Server",
+        "address": "Address",
+        "protocol": "Protocol",
+        "speed": "Speed",
+        "tcp": "TCP",
+        "ttfb": "TTFB",
+        "cache": "Cache",
+        "source": "Source",
+        "link": "Link",
+        "copyLink": "Copy link",
+        "noLink": "No link",
+        "cacheHit": "Cached",
+        "cacheMiss": "Measured",
+        "mbps": "Mbps",
+        "ms": "ms",
+        "total": "Shown"
+      },
+      "empty": {
+        "title": "No white-list servers found",
+        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
+      },
+      "copyFailed": "Could not copy to clipboard"
     }
   },
   "tgbot": {

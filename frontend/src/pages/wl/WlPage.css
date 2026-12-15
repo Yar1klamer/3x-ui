@@ -1,0 +1,78 @@
+.wl-page .content-area {
+  padding: 16px;
+}
+
+.wl-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.wl-title {
+  margin: 0 0 4px !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wl-freshness-alert {
+  margin-bottom: 12px;
+}
+
+.wl-summary-row {
+  margin-bottom: 12px;
+}
+
+.wl-summary-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.wl-table-card .ant-card-body {
+  padding: 12px;
+}
+
+.wl-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.wl-flag {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.wl-server-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wl-server-iso {
+  font-size: 12px;
+}
+
+.wl-toolbar .ant-segmented {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.wl-toolbar .ant-segmented-group {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 768px) {
+  .wl-page .content-area {
+    padding: 64px 8px 8px;
+  }
+}

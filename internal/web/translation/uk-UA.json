@@ -133,7 +133,8 @@
     "themeLight": "Світла",
     "themeDark": "Темна",
     "themeUltraDark": "Ультратемна",
-    "themeSystem": "Системна"
+    "themeSystem": "Системна",
+    "wl": "Білі списки"
   },
   "pages": {
     "login": {
@@ -2811,6 +2812,58 @@
       "visit": "Перейти",
       "yourBrand": "Тут може бути ваш бренд",
       "yourBrandText": "Покажіть свою компанію тисячам адміністраторів серверів, які щодня відкривають 3X-UI."
+    },
+    "wl": {
+      "title": "White Lists",
+      "subtitle": "Servers selected by the home and reserve WL checkers",
+      "sources": {
+        "home": "Home checker",
+        "reserve": "Reserve checker"
+      },
+      "filter": {
+        "all": "All"
+      },
+      "summary": {
+        "unique": "Unique servers",
+        "updated": "Updated",
+        "unavailable": "No data",
+        "freshness": "WL publication",
+        "noFreshness": "No freshness data"
+      },
+      "freshness": {
+        "title": "WL freshness",
+        "fresh": "Fresh",
+        "stale": "Stale",
+        "age": "Age",
+        "min": "min",
+        "publication": "Published",
+        "publishedCount": "Published profiles",
+        "homeLastSeen": "Home last seen",
+        "client": "Subscription probe"
+      },
+      "table": {
+        "server": "Server",
+        "address": "Address",
+        "protocol": "Protocol",
+        "speed": "Speed",
+        "tcp": "TCP",
+        "ttfb": "TTFB",
+        "cache": "Cache",
+        "source": "Source",
+        "link": "Link",
+        "copyLink": "Copy link",
+        "noLink": "No link",
+        "cacheHit": "Cached",
+        "cacheMiss": "Measured",
+        "mbps": "Mbps",
+        "ms": "ms",
+        "total": "Shown"
+      },
+      "empty": {
+        "title": "No white-list servers found",
+        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
+      },
+      "copyFailed": "Could not copy to clipboard"
     }
   },
   "tgbot": {
