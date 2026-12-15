@@ -259,6 +259,9 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	hosts := api.Group("/hosts")
 	a.hostController = NewHostController(hosts)
 
+	// White Lists API — read-only checker overview for the panel tab
+	NewWlController(api.Group("/wl"))
+
 	// Settings + Xray config management live under the API surface too, so the
 	// same API token drives them. Paths are /panel/api/setting/* and
 	// /panel/api/xray/*.
