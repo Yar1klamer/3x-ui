@@ -1,0 +1,2426 @@
+diff --git a/frontend/public/openapi.json b/frontend/public/openapi.json
+index 2552572e..b2da5d37 100644
+--- a/frontend/public/openapi.json
++++ b/frontend/public/openapi.json
+@@ -7784,6 +7784,10 @@
+       "name": "Hosts",
+       "description": "Per-inbound override endpoints. Each enabled host renders one extra subscription link/proxy with its own address/port/TLS, superseding the legacy externalProxy array. All endpoints under /panel/api/hosts."
+     },
++    {
++      "name": "White Lists",
++      "description": "Read-only overview of servers selected by external WL checkers. Reads wl_remote_status.json, wl_status.json and wl_freshness.json from XUI_WL_STATUS_DIR (default /var/lib/wl-sub); never changes the database or Xray configuration."
++    },
+     {
+       "name": "REALITY watch",
+       "description": "Spare targets per REALITY inbound. Every 10 minutes the panel checks each watched target from this server; after 3 failed checks in a row, an inbound with auto switch on moves to the first spare that passes the same check and a real REALITY connection through a throwaway Xray server and client. Inbounds on nodes, and targets on this machine or the LAN (a bare port, a unix socket, a private address), are not checked."
+@@ -19650,6 +19654,36 @@
+         }
+       }
+     },
++    "/panel/api/wl/servers": {
++      "get": {
++        "tags": [
++          "White Lists"
++        ],
++        "summary": "White Lists overview: merged servers from the home and reserve checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness. Malformed or missing state files are reported per source instead of failing the request.",
++        "operationId": "get_panel_api_wl_servers",
++        "responses": {
++          "200": {
++            "description": "Successful response",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object",
++                  "properties": {
++                    "success": {
++                      "type": "boolean"
++                    },
++                    "msg": {
++                      "type": "string"
++                    },
++                    "obj": {}
++                  }
++                }
++              }
++            }
++          }
++        }
++      }
++    },
+     "/panel/api/realityWatch/list": {
+       "get": {
+         "tags": [
+diff --git a/frontend/src/components/command-palette/CommandPalette.tsx b/frontend/src/components/command-palette/CommandPalette.tsx
+index 5bf820c1..4faf7b67 100644
+--- a/frontend/src/components/command-palette/CommandPalette.tsx
++++ b/frontend/src/components/command-palette/CommandPalette.tsx
+@@ -79,6 +79,7 @@ export const PALETTE_KEYWORDS: Record<string, string[]> = {
+   '/groups': ['groups', 'tags', 'batch'],
+   '/nodes': ['nodes', 'servers', 'cluster', 'remote nodes'],
+   '/hosts': ['hosts', 'sni', 'domains'],
++  '/wl': ['wl', 'white list', 'white lists', 'lte', 'белые списки', 'checker'],
+   '/outbound': ['outbounds', 'freedom', 'blackhole', 'socks', 'http', 'warp', 'nord', 'pia'],
+   '/routing': ['routing', 'rules', 'geoip', 'geosite', 'direct', 'block'],
+   '/settings': ['settings', 'config', 'port', 'password', 'ssl', 'telegram'],
+diff --git a/frontend/src/pages/api-docs/endpoints.ts b/frontend/src/pages/api-docs/endpoints.ts
+index ec22ec83..11ccc7e7 100644
+--- a/frontend/src/pages/api-docs/endpoints.ts
++++ b/frontend/src/pages/api-docs/endpoints.ts
+@@ -2887,6 +2887,21 @@ export const sections: readonly Section[] = [
+     ],
+   },
+ 
++  {
++    id: 'white-lists',
++    title: 'White Lists',
++    description:
++      'Read-only overview of servers selected by external WL checkers. Reads wl_remote_status.json, wl_status.json and wl_freshness.json from XUI_WL_STATUS_DIR (default /var/lib/wl-sub); never changes the database or Xray configuration.',
++    endpoints: [
++      {
++        method: 'GET',
++        path: '/panel/api/wl/servers',
++        summary:
++          'White Lists overview: merged servers from the home and reserve checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness. Malformed or missing state files are reported per source instead of failing the request.',
++      },
++    ],
++  },
++
+   {
+     id: 'reality-watch',
+     title: 'REALITY watch',
+diff --git a/frontend/src/pages/wl/WlPage.css b/frontend/src/pages/wl/WlPage.css
+new file mode 100644
+index 00000000..46bb2379
+--- /dev/null
++++ b/frontend/src/pages/wl/WlPage.css
+@@ -0,0 +1,78 @@
++.wl-page .content-area {
++  padding: 16px;
++}
++
++.wl-header {
++  display: flex;
++  align-items: flex-start;
++  justify-content: space-between;
++  gap: 12px;
++  flex-wrap: wrap;
++  margin-bottom: 12px;
++}
++
++.wl-title {
++  margin: 0 0 4px !important;
++  display: flex;
++  align-items: center;
++  gap: 8px;
++}
++
++.wl-freshness-alert {
++  margin-bottom: 12px;
++}
++
++.wl-summary-row {
++  margin-bottom: 12px;
++}
++
++.wl-summary-note {
++  display: block;
++  margin-top: 6px;
++  font-size: 12px;
++  line-height: 1.4;
++}
++
++.wl-table-card .ant-card-body {
++  padding: 12px;
++}
++
++.wl-toolbar {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 12px;
++  flex-wrap: wrap;
++  margin-bottom: 12px;
++}
++
++.wl-flag {
++  font-size: 20px;
++  line-height: 1;
++}
++
++.wl-server-cell {
++  display: flex;
++  flex-direction: column;
++  gap: 2px;
++}
++
++.wl-server-iso {
++  font-size: 12px;
++}
++
++.wl-toolbar .ant-segmented {
++  max-width: 100%;
++  overflow-x: auto;
++  overflow-y: hidden;
++}
++
++.wl-toolbar .ant-segmented-group {
++  flex-wrap: nowrap;
++}
++
++@media (max-width: 768px) {
++  .wl-page .content-area {
++    padding: 64px 8px 8px;
++  }
++}
+diff --git a/frontend/src/pages/wl/WlPage.tsx b/frontend/src/pages/wl/WlPage.tsx
+new file mode 100644
+index 00000000..2c845dfa
+--- /dev/null
++++ b/frontend/src/pages/wl/WlPage.tsx
+@@ -0,0 +1,550 @@
++import { useCallback, useMemo, useState } from 'react';
++import { useTranslation } from 'react-i18next';
++import { useQuery } from '@tanstack/react-query';
++import {
++  Alert,
++  Button,
++  Card,
++  Col,
++  ConfigProvider,
++  Layout,
++  Result,
++  Row,
++  Segmented,
++  Space,
++  Spin,
++  Statistic,
++  Table,
++  Tag,
++  Tooltip,
++  Typography,
++  message,
++} from 'antd';
++import type { TableColumnsType } from 'antd';
++import {
++  CheckCircleOutlined,
++  ClockCircleOutlined,
++  CopyOutlined,
++  ExclamationCircleOutlined,
++  GlobalOutlined,
++  ReloadOutlined,
++  SafetyCertificateOutlined,
++  ThunderboltOutlined,
++} from '@ant-design/icons';
++
++import { useTheme } from '@/hooks/useTheme';
++import { usePageTitle } from '@/hooks/usePageTitle';
++import { HttpUtil } from '@/utils';
++import AppSidebar from '@/layouts/AppSidebar';
++import './WlPage.css';
++
++type WlServer = {
++  label: string;
++  host: string;
++  port: number;
++  net: string;
++  sec: string;
++  exitIso: string;
++  tcpMs: number;
++  ttfbMs: number;
++  speedMbps: number;
++  fromCache: boolean;
++  uri?: string;
++};
++
++type WlSource = {
++  id: string;
++  titleKey: string;
++  path: string;
++  available: boolean;
++  error?: string;
++  result?: string;
++  sourceHost?: string;
++  updatedAt?: string;
++  pushedAt?: string;
++  count: number;
++  servers: WlServer[];
++};
++
++type WlOverview = {
++  generatedAt: string;
++  statusDir: string;
++  sources: WlSource[];
++  freshness?: Record<string, unknown>;
++  freshnessAvailable: boolean;
++};
++
++type WlRow = WlServer & {
++  key: string;
++  sources: string[];
++};
++
++type Filter = 'all' | 'home' | 'reserve';
++
++const STALE_AFTER_SECONDS = 45 * 60;
++
++function flagFor(iso?: string): string {
++  const code = (iso || '').trim().toUpperCase();
++  if (!/^[A-Z]{2}$/.test(code)) return '🌐';
++  return String.fromCodePoint(...code.split('').map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
++}
++
++function withoutFlag(label?: string): string {
++  const raw = (label || '').trim();
++  if (!raw) return '';
++  const stripped = raw
++    .replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, '')
++    .replace(/\s+/g, ' ')
++    .trim();
++  return stripped || raw;
++}
++
++function fmtTime(value?: string): string {
++  if (!value) return '—';
++  const d = new Date(value);
++  if (Number.isNaN(d.getTime())) return value;
++  return d.toLocaleString();
++}
++
++function fmtNumber(value?: number, digits = 1): string {
++  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '—';
++  return value.toFixed(digits);
++}
++
++async function fetchOverview(): Promise<WlOverview> {
++  const msg = await HttpUtil.get<WlOverview>('/panel/api/wl/servers', undefined, {
++    silent: true,
++  });
++  if (!msg?.success || !msg.obj) {
++    throw new Error(msg?.msg || 'Failed to load white lists');
++  }
++  return msg.obj;
++}
++
++export default function WlPage() {
++  usePageTitle();
++  const { t } = useTranslation();
++  const [messageApi, messageContextHolder] = message.useMessage();
++  const { isDark, isUltra, antdThemeConfig } = useTheme();
++  const [filter, setFilter] = useState<Filter>('all');
++
++  const { data, isLoading, isFetching, error, refetch } = useQuery({
++    queryKey: ['wl', 'servers'],
++    queryFn: fetchOverview,
++    refetchInterval: 30_000,
++    retry: false,
++  });
++
++  const sources = useMemo(() => data?.sources ?? [], [data]);
++  const availableSources = useMemo(() => sources.filter((s) => s.available), [sources]);
++  const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
++
++  const uniqueRows = useMemo<WlRow[]>(() => {
++    const merged = new Map<string, WlRow>();
++    for (const source of availableSources) {
++      for (const server of source.servers || []) {
++        const key = server.uri || `${server.host}:${server.port}:${server.net}:${server.sec}`;
++        const existing = merged.get(key);
++        if (existing) {
++          if (!existing.sources.includes(source.id)) existing.sources.push(source.id);
++          continue;
++        }
++        merged.set(key, { ...server, key, sources: [source.id] });
++      }
++    }
++    return [...merged.values()];
++  }, [availableSources]);
++
++  const rows = useMemo<WlRow[]>(() => {
++    if (filter === 'all') return uniqueRows;
++    const source = sourceById.get(filter);
++    return (source?.servers ?? []).map((server) => ({
++      ...server,
++      key: `${source?.id || filter}:${server.uri || `${server.host}:${server.port}:${server.net}:${server.sec}`}`,
++      sources: [source?.id || filter],
++    }));
++  }, [filter, sourceById, uniqueRows]);
++
++  const sourceCounts = useMemo(() => {
++    const counts: Record<string, number> = {};
++    for (const source of sources) counts[source.id] = source.servers?.length ?? 0;
++    return counts;
++  }, [sources]);
++
++  const freshness = data?.freshness as
++    | {
++        home_last_seen?: Record<string, unknown>;
++        publication?: Record<string, unknown>;
++        client?: Record<string, unknown>;
++      }
++    | undefined;
++  const publication = freshness?.publication;
++  const pubResult = typeof publication?.result === 'string' ? publication.result : '';
++  const pubAge =
++    typeof publication?.age_seconds === 'number' ? publication.age_seconds : undefined;
++  const pubStale = pubResult !== '' && (pubResult !== 'ok' || (pubAge ?? 0) > STALE_AFTER_SECONDS);
++  const pubPublishedAt =
++    typeof publication?.published_at_utc === 'string' ? publication.published_at_utc : undefined;
++  const pubCount =
++    typeof publication?.published_count === 'number' ? publication.published_count : undefined;
++  const homeLastSeen = freshness?.home_last_seen;
++  const client = freshness?.client;
++
++  const copyText = useCallback(
++    async (text: string, okMessage: string) => {
++      try {
++        if (navigator.clipboard && window.isSecureContext) {
++          await navigator.clipboard.writeText(text);
++        } else {
++          const ta = document.createElement('textarea');
++          ta.value = text;
++          ta.style.position = 'fixed';
++          ta.style.opacity = '0';
++          document.body.appendChild(ta);
++          ta.select();
++          document.execCommand('copy');
++          document.body.removeChild(ta);
++        }
++        messageApi.success(okMessage);
++      } catch {
++        messageApi.error(t('pages.wl.copyFailed'));
++      }
++    },
++    [messageApi, t],
++  );
++
++  const columns: TableColumnsType<WlRow> = useMemo(
++    () => [
++      {
++        title: '#',
++        key: 'index',
++        width: 44,
++        render: (_v, _row, index) => index + 1,
++      },
++      {
++        title: t('pages.wl.table.server'),
++        dataIndex: 'label',
++        key: 'label',
++        width: 230,
++        render: (_v, row) => (
++          <Space size={8}>
++            <span className="wl-flag" aria-hidden>
++              {flagFor(row.exitIso)}
++            </span>
++            <div className="wl-server-cell">
++              <Typography.Text strong>{withoutFlag(row.label) || `${row.host}:${row.port}`}</Typography.Text>
++              {row.exitIso ? (
++                <Typography.Text type="secondary" className="wl-server-iso">
++                  {row.exitIso.toUpperCase()}
++                </Typography.Text>
++              ) : null}
++            </div>
++          </Space>
++        ),
++      },
++      {
++        title: t('pages.wl.table.address'),
++        key: 'address',
++        width: 185,
++        render: (_v, row) => (
++          <Typography.Text code>
++            {row.host}
++            {row.port ? `:${row.port}` : ''}
++          </Typography.Text>
++        ),
++      },
++      {
++        title: t('pages.wl.table.protocol'),
++        key: 'protocol',
++        width: 120,
++        render: (_v, row) => (
++          <Space size={4} wrap>
++            {row.net ? <Tag color="blue">{row.net}</Tag> : null}
++            {row.sec ? <Tag color="purple">{row.sec}</Tag> : null}
++            {!row.net && !row.sec ? '—' : null}
++          </Space>
++        ),
++      },
++      {
++        title: t('pages.wl.table.speed'),
++        dataIndex: 'speedMbps',
++        key: 'speedMbps',
++        width: 104,
++        align: 'right',
++        sorter: (a, b) => (a.speedMbps || 0) - (b.speedMbps || 0),
++        render: (v: number) => (
++          <Typography.Text strong>
++            {fmtNumber(v)}
++            {v > 0 ? ` ${t('pages.wl.table.mbps')}` : ''}
++          </Typography.Text>
++        ),
++      },
++      {
++        title: t('pages.wl.table.tcp'),
++        dataIndex: 'tcpMs',
++        key: 'tcpMs',
++        width: 76,
++        align: 'right',
++        sorter: (a, b) => (a.tcpMs || 0) - (b.tcpMs || 0),
++        render: (v: number) =>
++          v > 0 ? `${fmtNumber(v, 0)} ${t('pages.wl.table.ms')}` : '—',
++      },
++      {
++        title: t('pages.wl.table.ttfb'),
++        dataIndex: 'ttfbMs',
++        key: 'ttfbMs',
++        width: 76,
++        align: 'right',
++        sorter: (a, b) => (a.ttfbMs || 0) - (b.ttfbMs || 0),
++        render: (v: number) =>
++          v > 0 ? `${fmtNumber(v, 0)} ${t('pages.wl.table.ms')}` : '—',
++      },
++      {
++        title: t('pages.wl.table.cache'),
++        dataIndex: 'fromCache',
++        key: 'fromCache',
++        width: 100,
++        render: (v: boolean) =>
++          v ? (
++            <Tag color="gold">{t('pages.wl.table.cacheHit')}</Tag>
++          ) : (
++            <Tag color="green">{t('pages.wl.table.cacheMiss')}</Tag>
++          ),
++      },
++      {
++        title: t('pages.wl.table.source'),
++        key: 'sources',
++        width: 150,
++        render: (_v, row) => (
++          <Space size={4} wrap>
++            {row.sources.map((id) => (
++              <Tag key={id} color={id === 'home' ? 'geekblue' : 'cyan'}>
++                {t(`pages.wl.sources.${id}`)}
++              </Tag>
++            ))}
++          </Space>
++        ),
++      },
++      {
++        title: t('pages.wl.table.link'),
++        key: 'link',
++        width: 118,
++        render: (_v, row) =>
++          row.uri ? (
++            <Space size={4}>
++              <Tooltip title={t('pages.wl.table.copyLink')}>
++                <Button
++                  size="small"
++                  icon={<CopyOutlined aria-hidden />}
++                  onClick={() => copyText(row.uri || '', t('copied'))}
++                >
++                  {t('copy')}
++                </Button>
++              </Tooltip>
++            </Space>
++          ) : (
++            <Typography.Text type="secondary">{t('pages.wl.table.noLink')}</Typography.Text>
++          ),
++      },
++    ],
++    [copyText, t],
++  );
++
++  const pageClass = useMemo(() => {
++    const classes = ['wl-page'];
++    if (isDark) classes.push('is-dark');
++    if (isUltra) classes.push('is-ultra');
++    return classes.join(' ');
++  }, [isDark, isUltra]);
++
++  const filterOptions = [
++    { label: `${t('pages.wl.filter.all')} (${uniqueRows.length})`, value: 'all' },
++    { label: `${t('pages.wl.sources.home')} (${sourceCounts.home ?? 0})`, value: 'home' },
++    { label: `${t('pages.wl.sources.reserve')} (${sourceCounts.reserve ?? 0})`, value: 'reserve' },
++  ];
++
++  return (
++    <ConfigProvider theme={antdThemeConfig}>
++      {messageContextHolder}
++      <Layout className={pageClass}>
++        <AppSidebar />
++        <Layout className="content-shell">
++          <Layout.Content id="content-layout" className="content-area">
++            <Spin aria-live="off" spinning={isLoading} delay={200} description={t('loading')}>
++              {isLoading ? (
++                <div className="loading-spacer" />
++              ) : error ? (
++                <Result
++                  status="error"
++                  title={t('somethingWentWrong')}
++                  subTitle={(error as Error).message}
++                  extra={
++                    <Button type="primary" loading={isFetching} onClick={() => refetch()}>
++                      {t('refresh')}
++                    </Button>
++                  }
++                />
++              ) : (
++                <>
++                  <div className="wl-header">
++                    <div>
++                      <Typography.Title level={3} className="wl-title">
++                        <SafetyCertificateOutlined aria-hidden /> {t('pages.wl.title')}
++                      </Typography.Title>
++                      <Typography.Text type="secondary">{t('pages.wl.subtitle')}</Typography.Text>
++                    </div>
++                    <Space wrap>
++                      <Tag icon={<GlobalOutlined aria-hidden />} color="default">
++                        {data?.statusDir || '—'}
++                      </Tag>
++                      <Button
++                        icon={<ReloadOutlined aria-hidden />}
++                        loading={isFetching}
++                        onClick={() => refetch()}
++                      >
++                        {t('refresh')}
++                      </Button>
++                    </Space>
++                  </div>
++
++                  {data?.freshnessAvailable && publication ? (
++                    <Alert
++                      className="wl-freshness-alert"
++                      type={pubStale ? 'warning' : 'success'}
++                      showIcon
++                      icon={pubStale ? <ExclamationCircleOutlined aria-hidden /> : <CheckCircleOutlined aria-hidden />}
++                      message={
++                        <Space wrap size={8}>
++                          <span>{t('pages.wl.freshness.title')}</span>
++                          <Tag color={pubStale ? 'orange' : 'green'}>
++                            {pubStale
++                              ? t('pages.wl.freshness.stale')
++                              : t('pages.wl.freshness.fresh')}
++                          </Tag>
++                          {pubAge !== undefined ? (
++                            <Typography.Text type="secondary">
++                              {t('pages.wl.freshness.age')}: {Math.round(pubAge / 60)} {t('pages.wl.freshness.min')}
++                            </Typography.Text>
++                          ) : null}
++                        </Space>
++                      }
++                      description={
++                        <Space wrap size={[16, 4]}>
++                          {pubPublishedAt ? (
++                            <span>
++                              {t('pages.wl.freshness.publication')}: {fmtTime(pubPublishedAt)}
++                            </span>
++                          ) : null}
++                          {pubCount !== undefined ? (
++                            <span>
++                              {t('pages.wl.freshness.publishedCount')}: {pubCount}
++                            </span>
++                          ) : null}
++                          {homeLastSeen && typeof homeLastSeen.last_success_at_utc === 'string' ? (
++                            <span>
++                              {t('pages.wl.freshness.homeLastSeen')}:{' '}
++                              {fmtTime(homeLastSeen.last_success_at_utc)}
++                            </span>
++                          ) : null}
++                          {client && typeof client.checked_at_utc === 'string' ? (
++                            <span>
++                              {t('pages.wl.freshness.client')}: {fmtTime(client.checked_at_utc)}
++                              {typeof client.wl_count === 'number'
++                                ? ` (${client.wl_count} WL / ${typeof client.base_count === 'number' ? client.base_count : 0})`
++                                : ''}
++                            </span>
++                          ) : null}
++                        </Space>
++                      }
++                    />
++                  ) : null}
++
++                  <Row gutter={[16, 12]} className="wl-summary-row">
++                    <Col xs={12} md={6}>
++                      <Card size="small" className="summary-card">
++                        <Statistic
++                          title={t('pages.wl.summary.unique')}
++                          value={uniqueRows.length}
++                          prefix={<SafetyCertificateOutlined aria-hidden />}
++                        />
++                      </Card>
++                    </Col>
++                    {(['home', 'reserve'] as const).map((id) => {
++                      const src = sourceById.get(id);
++                      return (
++                        <Col xs={12} md={6} key={id}>
++                          <Card size="small" className="summary-card">
++                            <Statistic
++                              title={t(`pages.wl.sources.${id}`)}
++                              value={src?.available ? src.servers?.length ?? 0 : '—'}
++                              prefix={<ThunderboltOutlined aria-hidden />}
++                            />
++                            <Typography.Text type="secondary" className="wl-summary-note">
++                              {src?.available
++                                ? `${t('pages.wl.summary.updated')}: ${fmtTime(src.updatedAt || src.pushedAt)}`
++                                : t('pages.wl.summary.unavailable')}
++                            </Typography.Text>
++                          </Card>
++                        </Col>
++                      );
++                    })}
++                    <Col xs={12} md={6}>
++                      <Card size="small" className="summary-card">
++                        <Statistic
++                          title={t('pages.wl.summary.freshness')}
++                          value={pubResult ? pubResult.toUpperCase() : '—'}
++                          prefix={<ClockCircleOutlined aria-hidden />}
++                          valueStyle={{ color: pubStale ? '#faad14' : undefined }}
++                        />
++                        <Typography.Text type="secondary" className="wl-summary-note">
++                          {pubAge !== undefined
++                            ? `${t('pages.wl.freshness.age')}: ${Math.round(pubAge / 60)} ${t('pages.wl.freshness.min')}`
++                            : t('pages.wl.summary.noFreshness')}
++                        </Typography.Text>
++                      </Card>
++                    </Col>
++                  </Row>
++
++                  {availableSources.length === 0 ? (
++                    <Alert
++                      type="info"
++                      showIcon
++                      message={t('pages.wl.empty.title')}
++                      description={
++                        <span>
++                          {t('pages.wl.empty.hint')} <Typography.Text code>{data?.statusDir}</Typography.Text>
++                        </span>
++                      }
++                    />
++                  ) : (
++                    <Card size="small" className="wl-table-card">
++                      <div className="wl-toolbar">
++                        <Segmented
++                          value={filter}
++                          options={filterOptions}
++                          onChange={(v) => setFilter(v as Filter)}
++                        />
++                        <Typography.Text type="secondary">
++                          {t('pages.wl.table.total')}: {rows.length}
++                        </Typography.Text>
++                      </div>
++                      <Table<WlRow>
++                        rowKey="key"
++                        columns={columns}
++                        dataSource={rows}
++                        pagination={false}
++                        size="middle"
++                        scroll={{ x: 1179 }}
++                        locale={{ emptyText: t('noData') }}
++                      />
++                    </Card>
++                  )}
++                </>
++              )}
++            </Spin>
++          </Layout.Content>
++        </Layout>
++      </Layout>
++    </ConfigProvider>
++  );
++}
+diff --git a/frontend/src/routes/panelRoutes.tsx b/frontend/src/routes/panelRoutes.tsx
+index e256cd42..a54c9026 100644
+--- a/frontend/src/routes/panelRoutes.tsx
++++ b/frontend/src/routes/panelRoutes.tsx
+@@ -8,6 +8,7 @@ import {
+   ExportOutlined,
+   GlobalOutlined,
+   ImportOutlined,
++  SafetyCertificateOutlined,
+   SettingOutlined,
+   SwapOutlined,
+   TagsOutlined,
+@@ -21,6 +22,7 @@ const ClientsPage = lazy(() => import('@/pages/clients/ClientsPage'));
+ const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
+ const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
+ const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
++const WlPage = lazy(() => import('@/pages/wl/WlPage'));
+ const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
+ const XrayPage = lazy(() => import('@/pages/xray/XrayPage'));
+ const ApiDocsPage = lazy(() => import('@/pages/api-docs/ApiDocsPage'));
+@@ -42,6 +44,7 @@ export const PANEL_ROUTES: PanelRoute[] = [
+   { path: '/groups', titleKey: 'menu.groups', icon: TagsOutlined, component: GroupsPage },
+   { path: '/nodes', titleKey: 'menu.nodes', icon: ClusterOutlined, component: NodesPage },
+   { path: '/hosts', titleKey: 'menu.hosts', icon: GlobalOutlined, component: HostsPage },
++  { path: '/wl', titleKey: 'menu.wl', icon: SafetyCertificateOutlined, component: WlPage },
+   { path: '/outbound', titleKey: 'menu.outbounds', icon: ExportOutlined, component: XrayPage },
+   { path: '/routing', titleKey: 'menu.routing', icon: SwapOutlined, component: XrayPage },
+   { path: '/settings', titleKey: 'menu.settings', icon: SettingOutlined, component: SettingsPage },
+diff --git a/internal/web/controller/api.go b/internal/web/controller/api.go
+index 4e8cf2f4..ab80f936 100644
+--- a/internal/web/controller/api.go
++++ b/internal/web/controller/api.go
+@@ -259,6 +259,9 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
+ 	hosts := api.Group("/hosts")
+ 	a.hostController = NewHostController(hosts)
+ 
++	// White Lists API — read-only checker overview for the panel tab
++	NewWlController(api.Group("/wl"))
++
+ 	// Settings + Xray config management live under the API surface too, so the
+ 	// same API token drives them. Paths are /panel/api/setting/* and
+ 	// /panel/api/xray/*.
+diff --git a/internal/web/controller/wl.go b/internal/web/controller/wl.go
+new file mode 100644
+index 00000000..0da711a4
+--- /dev/null
++++ b/internal/web/controller/wl.go
+@@ -0,0 +1,27 @@
++package controller
++
++import (
++	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
++
++	"github.com/gin-gonic/gin"
++)
++
++// WlController exposes the read-only white-list checker overview to the panel.
++type WlController struct {
++	wlService service.WlService
++}
++
++func NewWlController(g *gin.RouterGroup) *WlController {
++	a := &WlController{}
++	a.initRouter(g)
++	return a
++}
++
++func (a *WlController) initRouter(g *gin.RouterGroup) {
++	g.GET("/servers", a.servers)
++}
++
++func (a *WlController) servers(c *gin.Context) {
++	overview, err := a.wlService.GetOverview()
++	jsonObj(c, overview, err)
++}
+diff --git a/internal/web/entity/wl.go b/internal/web/entity/wl.go
+new file mode 100644
+index 00000000..54f1ef89
+--- /dev/null
++++ b/internal/web/entity/wl.go
+@@ -0,0 +1,41 @@
++package entity
++
++// WlServer is one white-list proxy selected by a checker.
++type WlServer struct {
++	Label     string  `json:"label"`
++	Host      string  `json:"host"`
++	Port      int     `json:"port"`
++	Net       string  `json:"net"`
++	Sec       string  `json:"sec"`
++	ExitISO   string  `json:"exitIso"`
++	TcpMs     float64 `json:"tcpMs"`
++	TtfbMs    float64 `json:"ttfbMs"`
++	SpeedMbps float64 `json:"speedMbps"`
++	FromCache bool    `json:"fromCache"`
++	URI       string  `json:"uri,omitempty"`
++}
++
++// WlSource is the last published status of one checker.
++type WlSource struct {
++	ID         string     `json:"id"`
++	TitleKey   string     `json:"titleKey"`
++	Path       string     `json:"path"`
++	Available  bool       `json:"available"`
++	Error      string     `json:"error,omitempty"`
++	Result     string     `json:"result,omitempty"`
++	SourceHost string     `json:"sourceHost,omitempty"`
++	UpdatedAt  string     `json:"updatedAt,omitempty"`
++	PushedAt   string     `json:"pushedAt,omitempty"`
++	Count      int        `json:"count"`
++	Servers    []WlServer `json:"servers"`
++}
++
++// WlOverview powers the White Lists panel tab. It is read straight from the
++// checker state files and never changes the database or Xray configuration.
++type WlOverview struct {
++	GeneratedAt        string         `json:"generatedAt"`
++	StatusDir          string         `json:"statusDir"`
++	Sources            []WlSource     `json:"sources"`
++	Freshness          map[string]any `json:"freshness,omitempty"`
++	FreshnessAvailable bool           `json:"freshnessAvailable"`
++}
+diff --git a/internal/web/service/wl.go b/internal/web/service/wl.go
+new file mode 100644
+index 00000000..0957f413
+--- /dev/null
++++ b/internal/web/service/wl.go
+@@ -0,0 +1,410 @@
++package service
++
++import (
++	"encoding/json"
++	"errors"
++	"fmt"
++	"math"
++	"net/url"
++	"os"
++	"path/filepath"
++	"sort"
++	"strconv"
++	"strings"
++	"time"
++
++	"github.com/mhsanaei/3x-ui/v3/internal/web/entity"
++)
++
++const (
++	defaultWlStatusDir  = "/var/lib/wl-sub"
++	maxWlStatusFileSize = 8 << 20
++)
++
++// WlService reads white-list checker state from disk. It is deliberately
++// read-only: external checkers stay the single source of truth and keep publishing
++// status files without any changes on their side.
++type WlService struct{}
++
++// WlStatusDir returns the directory with the checker state files. Operators can
++// override it with XUI_WL_STATUS_DIR (used by tests and alternative layouts).
++func (s *WlService) WlStatusDir() string {
++	if dir := strings.TrimSpace(os.Getenv("XUI_WL_STATUS_DIR")); dir != "" {
++		return dir
++	}
++	return defaultWlStatusDir
++}
++
++type wlSourceSpec struct {
++	id       string
++	titleKey string
++	file     string
++}
++
++var wlSourceSpecs = []wlSourceSpec{
++	{id: "home", titleKey: "pages.wl.sources.home", file: "wl_remote_status.json"},
++	{id: "reserve", titleKey: "pages.wl.sources.reserve", file: "wl_status.json"},
++}
++
++// GetOverview reads the home and reserve checker snapshots plus the shared
++// freshness file. Missing or malformed files are reported per source instead of
++// failing the whole endpoint, so the tab still shows whatever is available.
++func (s *WlService) GetOverview() (*entity.WlOverview, error) {
++	dir := s.WlStatusDir()
++	overview := &entity.WlOverview{
++		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
++		StatusDir:   dir,
++		Sources:     make([]entity.WlSource, 0, len(wlSourceSpecs)),
++	}
++
++	for _, spec := range wlSourceSpecs {
++		overview.Sources = append(overview.Sources, s.readSource(dir, spec))
++	}
++
++	if raw, err := readWlJSON(filepath.Join(dir, "wl_freshness.json")); err == nil {
++		if m, ok := raw.(map[string]any); ok {
++			overview.Freshness = m
++			overview.FreshnessAvailable = true
++		}
++	}
++	return overview, nil
++}
++
++func (s *WlService) readSource(dir string, spec wlSourceSpec) entity.WlSource {
++	path := filepath.Join(dir, spec.file)
++	src := entity.WlSource{
++		ID: spec.id, TitleKey: spec.titleKey, Path: path, Servers: []entity.WlServer{},
++	}
++	raw, err := readWlJSON(path)
++	if err != nil {
++		if errors.Is(err, os.ErrNotExist) {
++			src.Error = "file not found"
++		} else {
++			src.Error = err.Error()
++		}
++		return src
++	}
++	root, ok := raw.(map[string]any)
++	if !ok {
++		src.Error = "unexpected JSON root"
++		return src
++	}
++	src.Available = true
++	src.Result = wlFirstString(root, "result", "status_text", "state")
++	src.SourceHost = wlFirstString(root, "source_host", "sourceHost", "source", "checker", "checker_name")
++	src.UpdatedAt = wlFirstTimestamp(root, "received_at_utc", "received_at", "updated_at_utc", "updated_at", "checked_at_utc", "checked_at", "generated_at_utc", "generated_at", "timestamp", "time", "date")
++	src.PushedAt = wlFirstTimestamp(root, "pushed_at_utc", "pushed_at")
++
++	// Metadata often lives next to the selected array inside "status".
++	statusObj, _ := wlFirstValue(root, "status").(map[string]any)
++	if statusObj != nil {
++		if src.Result == "" {
++			src.Result = wlFirstString(statusObj, "result", "status_text", "state")
++		}
++		if src.SourceHost == "" {
++			src.SourceHost = wlFirstString(statusObj, "source_host", "sourceHost", "source", "checker", "checker_name")
++		}
++		if src.UpdatedAt == "" {
++			src.UpdatedAt = wlFirstTimestamp(statusObj, "received_at_utc", "updated_at_utc", "updated_at", "checked_at_utc", "checked_at", "completed_at_utc", "generated_at_utc", "timestamp", "time", "date")
++		}
++		if src.PushedAt == "" {
++			src.PushedAt = wlFirstTimestamp(statusObj, "pushed_at_utc", "pushed_at")
++		}
++	}
++
++	entries := extractWlServerMaps(root)
++	for _, m := range entries {
++		server := parseWlServer(m)
++		if server.Host == "" && server.URI == "" && server.Label == "" {
++			continue
++		}
++		src.Servers = append(src.Servers, server)
++	}
++	src.Count = len(src.Servers)
++	if src.Count == 0 {
++		if n, ok := wlFirstNumber(root, "count", "selected_count"); ok && n > 0 {
++			src.Count = int(n)
++		}
++	}
++	if src.SourceHost == "" {
++		src.SourceHost = "checker"
++	}
++	return src
++}
++
++func readWlJSON(path string) (any, error) {
++	f, err := os.Open(path)
++	if err != nil {
++		return nil, err
++	}
++	defer f.Close()
++	st, err := f.Stat()
++	if err != nil {
++		return nil, err
++	}
++	if st.IsDir() {
++		return nil, fmt.Errorf("is a directory")
++	}
++	if st.Size() > maxWlStatusFileSize {
++		return nil, fmt.Errorf("file too large: %d bytes", st.Size())
++	}
++	dec := json.NewDecoder(f)
++	dec.UseNumber()
++	var raw any
++	if err := dec.Decode(&raw); err != nil {
++		return nil, err
++	}
++	return raw, nil
++}
++
++// extractWlServerMaps finds the selected-server array without binding to one
++// exact schema: home pushes and the reserve checker have slightly different
++// wrappers, and the UI must keep working through checker updates.
++func extractWlServerMaps(root map[string]any) []map[string]any {
++	candidates := make([]any, 0, 8)
++	if statusObj, ok := wlFirstValue(root, "status").(map[string]any); ok {
++		for _, k := range []string{"selected", "servers", "nodes", "items", "proxies"} {
++			if v, ok := wlFirstValueOK(statusObj, k); ok {
++				candidates = append(candidates, v)
++			}
++		}
++	}
++	for _, k := range []string{"selected", "servers", "nodes", "items", "proxies", "results"} {
++		if v, ok := wlFirstValueOK(root, k); ok {
++			candidates = append(candidates, v)
++		}
++	}
++	for _, v := range candidates {
++		if list := mapsFromList(v); len(list) > 0 {
++			return list
++		}
++	}
++	// Last resort: walk nested objects and pick the first array of server-like
++	// maps. This covers custom checker status wrappers without hardcoding them.
++	var found []map[string]any
++	var walk func(any)
++	walk = func(v any) {
++		if found != nil {
++			return
++		}
++		switch t := v.(type) {
++		case map[string]any:
++			keys := make([]string, 0, len(t))
++			for k := range t {
++				keys = append(keys, k)
++			}
++			sort.Strings(keys)
++			for _, k := range keys {
++				walk(t[k])
++				if found != nil {
++					return
++				}
++			}
++		case []any:
++			list := mapsFromList(t)
++			if len(list) > 0 && mapsLookLikeServers(list) {
++				found = list
++			}
++		}
++	}
++	walk(root)
++	return found
++}
++
++func mapsFromList(v any) []map[string]any {
++	arr, ok := v.([]any)
++	if !ok || len(arr) == 0 {
++		return nil
++	}
++	out := make([]map[string]any, 0, len(arr))
++	for _, item := range arr {
++		m, ok := item.(map[string]any)
++		if !ok {
++			return nil
++		}
++		out = append(out, m)
++	}
++	return out
++}
++
++func mapsLookLikeServers(list []map[string]any) bool {
++	for _, m := range list {
++		if s := wlFirstString(m, "host", "address", "server", "addr", "ip", "uri", "link"); s != "" {
++			return true
++		}
++	}
++	return false
++}
++
++func parseWlServer(m map[string]any) entity.WlServer {
++	s := entity.WlServer{
++		Label:   wlFirstString(m, "label", "name", "remark", "title", "tag", "profile", "comment"),
++		Host:    wlFirstString(m, "host", "address", "server", "addr", "ip"),
++		Net:     wlFirstString(m, "net", "network", "transport", "type"),
++		Sec:     wlFirstString(m, "sec", "security", "tls"),
++		ExitISO: wlFirstString(m, "exit_iso", "exitIso", "country", "country_iso", "countryIso", "country_code", "countryCode", "iso"),
++		URI:     wlFirstString(m, "uri", "link", "url", "config"),
++	}
++	if p, ok := wlFirstNumber(m, "port", "server_port", "serverPort"); ok {
++		s.Port = int(p)
++	}
++	if v, ok := wlFirstNumber(m, "tcp_ms", "tcpMs", "tcp", "connect_ms", "connectMs"); ok {
++		s.TcpMs = v
++	}
++	if v, ok := wlFirstNumber(m, "ttfb_ms", "ttfbMs", "ttfb", "http_ms", "httpMs"); ok {
++		s.TtfbMs = v
++	}
++	if v, ok := wlFirstNumber(m, "speed_mbps", "speedMbps", "speed", "mbps"); ok {
++		s.SpeedMbps = v
++	}
++	if v, ok := wlFirstValueOK(m, "from_cache", "fromCache", "cached"); ok {
++		s.FromCache = wlTruthy(v)
++	}
++	if s.URI != "" {
++		fillWlServerFromURI(&s)
++	}
++	if s.Host == "" {
++		if s.Label != "" {
++			s.Host = s.Label
++		} else if s.URI != "" {
++			s.Host = "link"
++		}
++	}
++	if s.Label == "" {
++		if s.Port > 0 {
++			s.Label = fmt.Sprintf("%s:%d", s.Host, s.Port)
++		} else {
++			s.Label = s.Host
++		}
++	}
++	return s
++}
++
++func fillWlServerFromURI(s *entity.WlServer) {
++	u, err := url.Parse(strings.TrimSpace(s.URI))
++	if err != nil {
++		return
++	}
++	if h := u.Hostname(); h != "" {
++		if s.Host == "" {
++			s.Host = h
++		}
++		if s.Port == 0 {
++			if p, err := strconv.Atoi(u.Port()); err == nil {
++				s.Port = p
++			}
++		}
++	}
++	if s.Net == "" {
++		if q := u.Query().Get("type"); q != "" {
++			s.Net = q
++		}
++	}
++	if s.Sec == "" {
++		if q := u.Query().Get("security"); q != "" {
++			s.Sec = q
++		}
++	}
++	if s.Label == "" && u.Fragment != "" {
++		if decoded, err := url.QueryUnescape(u.Fragment); err == nil {
++			s.Label = decoded
++		} else {
++			s.Label = u.Fragment
++		}
++	}
++}
++
++func wlFirstValueOK(m map[string]any, keys ...string) (any, bool) {
++	for _, key := range keys {
++		if v, ok := m[key]; ok && v != nil {
++			return v, true
++		}
++	}
++	lower := make(map[string]any, len(m))
++	for k, v := range m {
++		lower[strings.ToLower(k)] = v
++	}
++	for _, key := range keys {
++		if v, ok := lower[strings.ToLower(key)]; ok && v != nil {
++			return v, true
++		}
++	}
++	return nil, false
++}
++
++func wlFirstValue(m map[string]any, keys ...string) any {
++	v, _ := wlFirstValueOK(m, keys...)
++	return v
++}
++
++func wlFirstString(m map[string]any, keys ...string) string {
++	v, ok := wlFirstValueOK(m, keys...)
++	if !ok {
++		return ""
++	}
++	switch t := v.(type) {
++	case string:
++		return strings.TrimSpace(t)
++	case json.Number:
++		return t.String()
++	case float64:
++		if t == math.Trunc(t) {
++			return strconv.FormatInt(int64(t), 10)
++		}
++		return strconv.FormatFloat(t, 'f', -1, 64)
++	default:
++		return ""
++	}
++}
++
++func wlFirstTimestamp(m map[string]any, keys ...string) string {
++	for _, key := range keys {
++		if s := wlFirstString(m, key); s != "" {
++			return s
++		}
++	}
++	return ""
++}
++
++func wlFirstNumber(m map[string]any, keys ...string) (float64, bool) {
++	v, ok := wlFirstValueOK(m, keys...)
++	if !ok {
++		return 0, false
++	}
++	switch t := v.(type) {
++	case json.Number:
++		f, err := t.Float64()
++		return f, err == nil
++	case float64:
++		return t, true
++	case int:
++		return float64(t), true
++	case int64:
++		return float64(t), true
++	case string:
++		s := strings.TrimSpace(strings.TrimSuffix(strings.ToLower(t), "ms"))
++		s = strings.TrimSuffix(s, "mbps")
++		s = strings.TrimSpace(s)
++		f, err := strconv.ParseFloat(s, 64)
++		return f, err == nil
++	default:
++		return 0, false
++	}
++}
++
++func wlTruthy(v any) bool {
++	switch t := v.(type) {
++	case bool:
++		return t
++	case json.Number:
++		f, _ := t.Float64()
++		return f != 0
++	case float64:
++		return t != 0
++	case string:
++		s := strings.ToLower(strings.TrimSpace(t))
++		return s == "true" || s == "1" || s == "yes" || s == "ok"
++	default:
++		return false
++	}
++}
+diff --git a/internal/web/service/wl_test.go b/internal/web/service/wl_test.go
+new file mode 100644
+index 00000000..03420386
+--- /dev/null
++++ b/internal/web/service/wl_test.go
+@@ -0,0 +1,130 @@
++package service
++
++import (
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++func writeWlTestFile(t *testing.T, dir, name, content string) {
++	t.Helper()
++	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
++		t.Fatalf("write %s: %v", name, err)
++	}
++}
++
++func TestWlServiceReadsHomeAndReserve(t *testing.T) {
++	dir := t.TempDir()
++	t.Setenv("XUI_WL_STATUS_DIR", dir)
++	writeWlTestFile(t, dir, "wl_remote_status.json", `{
++		"received_at_utc": "2026-12-15T06:59:00Z",
++		"pushed_at_utc": "2026-12-15T06:58:50Z",
++		"source_host": "home-checker/wl-checker",
++		"count": 2,
++		"status": {
++			"result": "ok",
++			"selected": [
++				{"label": "⚪ LTE · Белые списки 1 🇺🇸", "host": "198.51.100.10", "port": 443, "net": "tcp", "sec": "tls", "exit_iso": "US", "tcp_ms": 42.5, "ttfb_ms": 120, "speed_mbps": 18.3, "from_cache": true, "uri": "vless://uuid@198.51.100.10:443?type=tcp&security=tls#node1"},
++				{"host": "203.0.113.7", "port": 8443, "uri": "vless://uuid@203.0.113.7:8443?type=ws&security=tls#node2"}
++			]
++		}
++	}`)
++	writeWlTestFile(t, dir, "wl_status.json", `{
++		"updated_at": "2026-12-15T07:00:00Z",
++		"result": "ok",
++		"selected": [
++			{"name": "Reserve DE", "address": "192.0.2.5", "port": "443", "net": "tcp", "sec": "reality", "exit_iso": "DE", "speed_mbps": "22.7", "tcp_ms": "95", "ttfb_ms": 210, "from_cache": false}
++		]
++	}`)
++	writeWlTestFile(t, dir, "wl_freshness.json", `{"publication": {"result": "ok", "published_at_utc": "2026-12-15T06:59:01Z", "age_seconds": 42, "published_count": 2}}`)
++
++	svc := &WlService{}
++	overview, err := svc.GetOverview()
++	if err != nil {
++		t.Fatalf("GetOverview: %v", err)
++	}
++	if overview.StatusDir != dir {
++		t.Fatalf("StatusDir = %q, want %q", overview.StatusDir, dir)
++	}
++	if len(overview.Sources) != 2 {
++		t.Fatalf("sources = %d, want 2", len(overview.Sources))
++	}
++
++	home := overview.Sources[0]
++	if home.ID != "home" || !home.Available || home.Count != 2 {
++		t.Fatalf("home source = %+v", home)
++	}
++	if home.SourceHost != "home-checker/wl-checker" || home.Result != "ok" || home.UpdatedAt != "2026-12-15T06:59:00Z" || home.PushedAt != "2026-12-15T06:58:50Z" {
++		t.Fatalf("home metadata = %+v", home)
++	}
++	first := home.Servers[0]
++	if first.Label != "⚪ LTE · Белые списки 1 🇺🇸" || first.Host != "198.51.100.10" || first.Port != 443 || first.ExitISO != "US" || first.TcpMs != 42.5 || first.TtfbMs != 120 || first.SpeedMbps != 18.3 || !first.FromCache {
++		t.Fatalf("first home server = %+v", first)
++	}
++	second := home.Servers[1]
++	if second.Host != "203.0.113.7" || second.Port != 8443 || second.Net != "ws" || second.Sec != "tls" || second.Label != "node2" {
++		t.Fatalf("second home server = %+v", second)
++	}
++
++	reserve := overview.Sources[1]
++	if reserve.ID != "reserve" || !reserve.Available || reserve.Count != 1 {
++		t.Fatalf("reserve source = %+v", reserve)
++	}
++	r := reserve.Servers[0]
++	if r.Label != "Reserve DE" || r.Host != "192.0.2.5" || r.Port != 443 || r.ExitISO != "DE" || r.SpeedMbps != 22.7 || r.TcpMs != 95 || r.TtfbMs != 210 || r.FromCache {
++		t.Fatalf("reserve server = %+v", r)
++	}
++	if !overview.FreshnessAvailable || overview.Freshness["publication"] == nil {
++		t.Fatalf("freshness not loaded: %+v", overview.Freshness)
++	}
++}
++
++func TestWlServiceMissingFiles(t *testing.T) {
++	dir := t.TempDir()
++	t.Setenv("XUI_WL_STATUS_DIR", dir)
++	overview, err := (&WlService{}).GetOverview()
++	if err != nil {
++		t.Fatalf("GetOverview: %v", err)
++	}
++	for _, src := range overview.Sources {
++		if src.Available {
++			t.Fatalf("%s should be unavailable", src.ID)
++		}
++		if src.Error == "" {
++			t.Fatalf("%s missing error", src.ID)
++		}
++		if src.Servers == nil {
++			t.Fatalf("%s servers should be an empty array, not null", src.ID)
++		}
++	}
++	if overview.FreshnessAvailable {
++		t.Fatalf("freshness should be unavailable")
++	}
++}
++
++func TestWlServiceMalformedFile(t *testing.T) {
++	dir := t.TempDir()
++	t.Setenv("XUI_WL_STATUS_DIR", dir)
++	writeWlTestFile(t, dir, "wl_remote_status.json", `{not json`)
++	overview, err := (&WlService{}).GetOverview()
++	if err != nil {
++		t.Fatalf("GetOverview: %v", err)
++	}
++	if overview.Sources[0].Available || overview.Sources[0].Error == "" {
++		t.Fatalf("malformed home file should be unavailable with error: %+v", overview.Sources[0])
++	}
++}
++
++func TestWlServiceGenericWrapperFallback(t *testing.T) {
++	dir := t.TempDir()
++	t.Setenv("XUI_WL_STATUS_DIR", dir)
++	writeWlTestFile(t, dir, "wl_status.json", `{"data": {"proxies": [{"remark": "Fallback", "server": "198.51.100.20", "server_port": 2096, "network": "ws", "security": "tls"}]}}`)
++	overview, err := (&WlService{}).GetOverview()
++	if err != nil {
++		t.Fatalf("GetOverview: %v", err)
++	}
++	src := overview.Sources[1]
++	if !src.Available || src.Count != 1 || src.Servers[0].Label != "Fallback" || src.Servers[0].Host != "198.51.100.20" || src.Servers[0].Port != 2096 {
++		t.Fatalf("fallback parse = %+v", src)
++	}
++}
+diff --git a/internal/web/translation/ar-EG.json b/internal/web/translation/ar-EG.json
+index 037eed5b..bccf0c6f 100644
+--- a/internal/web/translation/ar-EG.json
++++ b/internal/web/translation/ar-EG.json
+@@ -133,7 +133,8 @@
+     "themeLight": "فاتح",
+     "themeDark": "داكن",
+     "themeUltraDark": "داكن فائق",
+-    "themeSystem": "النظام"
++    "themeSystem": "النظام",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "زيارة",
+       "yourBrand": "علامتك التجارية هنا",
+       "yourBrandText": "ضع شركتك أمام آلاف مسؤولي الخوادم الذين يفتحون 3X-UI كل يوم."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/en-US.json b/internal/web/translation/en-US.json
+index 112e9169..b63c5665 100644
+--- a/internal/web/translation/en-US.json
++++ b/internal/web/translation/en-US.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Light",
+     "themeDark": "Dark",
+     "themeUltraDark": "Ultra Dark",
+-    "themeSystem": "System"
++    "themeSystem": "System",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Visit",
+       "yourBrand": "Your brand here",
+       "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/es-ES.json b/internal/web/translation/es-ES.json
+index 4176fa4c..f11186ca 100644
+--- a/internal/web/translation/es-ES.json
++++ b/internal/web/translation/es-ES.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Claro",
+     "themeDark": "Oscuro",
+     "themeUltraDark": "Ultra oscuro",
+-    "themeSystem": "Sistema"
++    "themeSystem": "Sistema",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Visitar",
+       "yourBrand": "Tu marca aquí",
+       "yourBrandText": "Muestra tu empresa a miles de administradores de servidores que abren 3X-UI cada día."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/fa-IR.json b/internal/web/translation/fa-IR.json
+index 7f338dcc..bcd09035 100644
+--- a/internal/web/translation/fa-IR.json
++++ b/internal/web/translation/fa-IR.json
+@@ -133,7 +133,8 @@
+     "themeLight": "روشن",
+     "themeDark": "تیره",
+     "themeUltraDark": "تیره فوق‌العاده",
+-    "themeSystem": "سیستم"
++    "themeSystem": "سیستم",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "مشاهده",
+       "yourBrand": "جای برند شما",
+       "yourBrandText": "شرکت خود را جلوی چشم هزاران ادمین سروری بگذارید که هر روز 3X-UI را باز می‌کنند."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/id-ID.json b/internal/web/translation/id-ID.json
+index e329cfed..ef1eaef3 100644
+--- a/internal/web/translation/id-ID.json
++++ b/internal/web/translation/id-ID.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Terang",
+     "themeDark": "Gelap",
+     "themeUltraDark": "Gelap Ultra",
+-    "themeSystem": "Sistem"
++    "themeSystem": "Sistem",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Kunjungi",
+       "yourBrand": "Merek Anda di sini",
+       "yourBrandText": "Tampilkan perusahaan Anda kepada ribuan admin server yang membuka 3X-UI setiap hari."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/ja-JP.json b/internal/web/translation/ja-JP.json
+index f15f77d1..d5d14a12 100644
+--- a/internal/web/translation/ja-JP.json
++++ b/internal/web/translation/ja-JP.json
+@@ -133,7 +133,8 @@
+     "themeLight": "ライト",
+     "themeDark": "ダーク",
+     "themeUltraDark": "ウルトラダーク",
+-    "themeSystem": "システム"
++    "themeSystem": "システム",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "訪問",
+       "yourBrand": "ここにあなたのブランドを",
+       "yourBrandText": "毎日 3X-UI を開く何千人ものサーバー管理者に御社をアピールできます。"
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/pt-BR.json b/internal/web/translation/pt-BR.json
+index 564ec531..9ce87d5c 100644
+--- a/internal/web/translation/pt-BR.json
++++ b/internal/web/translation/pt-BR.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Claro",
+     "themeDark": "Escuro",
+     "themeUltraDark": "Ultra escuro",
+-    "themeSystem": "Sistema"
++    "themeSystem": "Sistema",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Visitar",
+       "yourBrand": "Sua marca aqui",
+       "yourBrandText": "Coloque sua empresa diante de milhares de administradores de servidores que abrem o 3X-UI todos os dias."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/ru-RU.json b/internal/web/translation/ru-RU.json
+index c46c05ed..58b9734e 100644
+--- a/internal/web/translation/ru-RU.json
++++ b/internal/web/translation/ru-RU.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Светлая",
+     "themeDark": "Тёмная",
+     "themeUltraDark": "Ультратёмная",
+-    "themeSystem": "Системная"
++    "themeSystem": "Системная",
++    "wl": "Белые списки"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Перейти",
+       "yourBrand": "Здесь может быть ваш бренд",
+       "yourBrandText": "Покажите свою компанию тысячам администраторов серверов, которые каждый день открывают 3X-UI."
++    },
++    "wl": {
++      "title": "Белые списки",
++      "subtitle": "Серверы, отобранные домашним и резервным WL-чекером",
++      "sources": {
++        "home": "Домашний чекер",
++        "reserve": "Резервный чекер"
++      },
++      "filter": {
++        "all": "Все"
++      },
++      "summary": {
++        "unique": "Уникальных серверов",
++        "updated": "Обновлено",
++        "unavailable": "Нет данных",
++        "freshness": "Публикация WL",
++        "noFreshness": "Нет данных о свежести"
++      },
++      "freshness": {
++        "title": "Свежесть WL",
++        "fresh": "Свежая",
++        "stale": "Устарела",
++        "age": "Возраст",
++        "min": "мин",
++        "publication": "Опубликовано",
++        "publishedCount": "Опубликовано профилей",
++        "homeLastSeen": "Домашний чекер",
++        "client": "Проба подписки"
++      },
++      "table": {
++        "server": "Сервер",
++        "address": "Адрес",
++        "protocol": "Протокол",
++        "speed": "Скорость",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Кэш",
++        "source": "Источник",
++        "link": "Ссылка",
++        "copyLink": "Копировать ссылку",
++        "noLink": "Нет ссылки",
++        "cacheHit": "Из кэша",
++        "cacheMiss": "Замер",
++        "mbps": "Мбит/с",
++        "ms": "мс",
++        "total": "Показано"
++      },
++      "empty": {
++        "title": "WL-серверы не найдены",
++        "hint": "Каталог состояния чекера пуст. Ожидаются wl_remote_status.json и/или wl_status.json в"
++      },
++      "copyFailed": "Не удалось скопировать в буфер обмена"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/sk-SK.json b/internal/web/translation/sk-SK.json
+index 14212d3e..c830cbcb 100644
+--- a/internal/web/translation/sk-SK.json
++++ b/internal/web/translation/sk-SK.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Svetlá",
+     "themeDark": "Tmavá",
+     "themeUltraDark": "Ultra tmavá",
+-    "themeSystem": "Systém"
++    "themeSystem": "Systém",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Navštíviť",
+       "yourBrand": "Miesto pre vašu značku",
+       "yourBrandText": "Predstavte svoju spoločnosť tisícom správcov serverov, ktorí denne otvárajú 3X-UI."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/tr-TR.json b/internal/web/translation/tr-TR.json
+index 8169fcca..62c62765 100644
+--- a/internal/web/translation/tr-TR.json
++++ b/internal/web/translation/tr-TR.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Açık",
+     "themeDark": "Koyu",
+     "themeUltraDark": "Ultra koyu",
+-    "themeSystem": "Sistem"
++    "themeSystem": "Sistem",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Ziyaret et",
+       "yourBrand": "Markanız burada",
+       "yourBrandText": "Şirketinizi her gün 3X-UI açan binlerce sunucu yöneticisinin önüne çıkarın."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/uk-UA.json b/internal/web/translation/uk-UA.json
+index cb0faa4f..62fa2896 100644
+--- a/internal/web/translation/uk-UA.json
++++ b/internal/web/translation/uk-UA.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Світла",
+     "themeDark": "Темна",
+     "themeUltraDark": "Ультратемна",
+-    "themeSystem": "Системна"
++    "themeSystem": "Системна",
++    "wl": "Білі списки"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Перейти",
+       "yourBrand": "Тут може бути ваш бренд",
+       "yourBrandText": "Покажіть свою компанію тисячам адміністраторів серверів, які щодня відкривають 3X-UI."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/vi-VN.json b/internal/web/translation/vi-VN.json
+index 3029e148..d7f15a5c 100644
+--- a/internal/web/translation/vi-VN.json
++++ b/internal/web/translation/vi-VN.json
+@@ -133,7 +133,8 @@
+     "themeLight": "Sáng",
+     "themeDark": "Tối",
+     "themeUltraDark": "Siêu tối",
+-    "themeSystem": "Hệ thống"
++    "themeSystem": "Hệ thống",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "Truy cập",
+       "yourBrand": "Thương hiệu của bạn ở đây",
+       "yourBrandText": "Đưa công ty bạn đến hàng nghìn quản trị viên máy chủ mở 3X-UI mỗi ngày."
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/zh-CN.json b/internal/web/translation/zh-CN.json
+index 32011b73..6595fa91 100644
+--- a/internal/web/translation/zh-CN.json
++++ b/internal/web/translation/zh-CN.json
+@@ -133,7 +133,8 @@
+     "themeLight": "浅色",
+     "themeDark": "深色",
+     "themeUltraDark": "极致深色",
+-    "themeSystem": "跟随系统"
++    "themeSystem": "跟随系统",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "访问",
+       "yourBrand": "您的品牌展示位",
+       "yourBrandText": "让每天打开 3X-UI 的数千名服务器管理员看到您的公司。"
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {
+diff --git a/internal/web/translation/zh-TW.json b/internal/web/translation/zh-TW.json
+index 960ad24f..744a5cdc 100644
+--- a/internal/web/translation/zh-TW.json
++++ b/internal/web/translation/zh-TW.json
+@@ -133,7 +133,8 @@
+     "themeLight": "淺色",
+     "themeDark": "深色",
+     "themeUltraDark": "極致深色",
+-    "themeSystem": "跟隨系統"
++    "themeSystem": "跟隨系統",
++    "wl": "White Lists"
+   },
+   "pages": {
+     "login": {
+@@ -2811,6 +2812,58 @@
+       "visit": "造訪",
+       "yourBrand": "您的品牌展示位",
+       "yourBrandText": "讓每天打開 3X-UI 的數千名伺服器管理員看到您的公司。"
++    },
++    "wl": {
++      "title": "White Lists",
++      "subtitle": "Servers selected by the home and reserve WL checkers",
++      "sources": {
++        "home": "Home checker",
++        "reserve": "Reserve checker"
++      },
++      "filter": {
++        "all": "All"
++      },
++      "summary": {
++        "unique": "Unique servers",
++        "updated": "Updated",
++        "unavailable": "No data",
++        "freshness": "WL publication",
++        "noFreshness": "No freshness data"
++      },
++      "freshness": {
++        "title": "WL freshness",
++        "fresh": "Fresh",
++        "stale": "Stale",
++        "age": "Age",
++        "min": "min",
++        "publication": "Published",
++        "publishedCount": "Published profiles",
++        "homeLastSeen": "Home last seen",
++        "client": "Subscription probe"
++      },
++      "table": {
++        "server": "Server",
++        "address": "Address",
++        "protocol": "Protocol",
++        "speed": "Speed",
++        "tcp": "TCP",
++        "ttfb": "TTFB",
++        "cache": "Cache",
++        "source": "Source",
++        "link": "Link",
++        "copyLink": "Copy link",
++        "noLink": "No link",
++        "cacheHit": "Cached",
++        "cacheMiss": "Measured",
++        "mbps": "Mbps",
++        "ms": "ms",
++        "total": "Shown"
++      },
++      "empty": {
++        "title": "No white-list servers found",
++        "hint": "The checker state directory is empty. Expected wl_remote_status.json and/or wl_status.json in"
++      },
++      "copyFailed": "Could not copy to clipboard"
+     }
+   },
+   "tgbot": {

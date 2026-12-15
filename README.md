@@ -1,7 +1,7 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
 > [!NOTE]
-> **Fork with a «White Lists» tab.** This fork adds a read-only **White Lists** panel tab that displays servers selected by external WL checkers and publication freshness. See **[WL-TAB.md](WL-TAB.md)** and the companion repo **[wl-checker](https://github.com/Yar1klamer/wl-checker)** (checker, receiver, subscription aggregator). All other code is upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+> **Fork with a «White Lists» tab.** This fork adds a read-only **White Lists** panel tab that displays servers selected by external WL checkers and publication freshness. See **[WL-TAB.md](WL-TAB.md)** and the companion repo **[wl-checker](https://github.com/Yar1klamer/wl-checker)** (checker, receiver, subscription aggregator). Patch against upstream, file list and build info: **[patches/wl-tab.patch](patches/wl-tab.patch)**, **[CHANGED-FILES.md](CHANGED-FILES.md)**, **[BUILD.md](BUILD.md)**. All other code is upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
 
 <p align="center">
   <picture>

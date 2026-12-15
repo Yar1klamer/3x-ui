@@ -1,0 +1,11 @@
+5e393fc5c5463af706172599aea8a147cce8d4eb49c38b35fd7179612f68cfb5  patches/wl-tab.patch
+941ce27dff63d81cecfb0f34a19d1d540f2abc7d83e7f93275fd00499078462e  new-files/internal/web/service/wl.go
+6df6f38f6a2f1db8e89e8d5afec14665f15e28ad186d22c84e081a475b08b723  new-files/internal/web/service/wl_test.go
+e170c31bbbf17fc724e6aaf2c6fb67a28e05676ef45d4a58c3da2e1fbaa7862a  new-files/internal/web/entity/wl.go
+de371fba68ab2b4eb616f638c34d7a0e6cf7ed48adcc4ce5e7d1e4cb25c058ab  new-files/internal/web/controller/wl.go
+f118bfb39a82e1388fc38f75008dc319b5d6abacfbf967573d424d8ad671c5a3  new-files/frontend/src/pages/wl/WlPage.tsx
+2097c368dcfd282b487eac6e595bbf21dd4ea3bfddc2ec7ebb2b3fb98d7d674b  new-files/frontend/src/pages/wl/WlPage.css
+748fd415246b4e30ff024442ff0050342181ac16e14c7bd5ded11b9433399886  WL-TAB.md
+cbf7c5a3d2e64983bcf745965d2b09cdebb8f7913bd2638d30a419500a06ff5e  docs/public/images/wl-tab-desktop.png
+90b3a1d233047305ba0ba7930c34f869d6dca0992ef81d8a16ed467dcf1599c0  docs/public/images/wl-tab-menu.png
+f2d7996858305b1145bfbd9c4d4e4f07f8c62356ca34a55ebba257d5291009c2  docs/public/images/wl-tab-mobile.png

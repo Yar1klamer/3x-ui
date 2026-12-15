@@ -59,6 +59,26 @@ CGO_ENABLED=1 go build -ldflags "-w -s" -o x-ui .
   (`XUI_WL_STATUS_DIR`, по умолчанию `/var/lib/wl-sub`);
 - версии Go/Node — как в upstream `go.mod` и `.nvmrc` (сейчас Go 1.27.5, Node 26).
 
+## Патч против upstream
+
+Если не нужен форк целиком, вкладку можно применить патчем к чистому upstream
+`MHSanaei/3x-ui` на базе `59c9bdfb`:
+
+```bash
+git clone https://github.com/MHSanaei/3x-ui.git 3x-ui
+cd 3x-ui && git checkout 59c9bdfb
+git apply /path/to/patches/wl-tab.patch
+# сборка: Go 1.27.5, Node 26.15.0
+cd frontend && npm ci && npm run build && cd ..
+CGO_ENABLED=1 go build -ldflags "-w -s" -o x-ui .
+```
+
+- `patches/wl-tab.patch` — полный diff против upstream `59c9bdfb`.
+- `CHANGED-FILES.md` — что и зачем изменено в каждом файле.
+- `new-files/` — новые файлы WL в раскладке репозитория.
+- `BUILD.md` — версии инструментов, SHA-256 бинарника и результаты проверок.
+- `bash scripts/verify-checksums.sh` — проверка контрольных сумм патча и исходников.
+
 ## Тесты и проверка
 
 ```bash
@@ -95,6 +115,15 @@ cd frontend && npm run build
 - Скорость и доступность узлов — по данным чекера на момент его прогона.
 - Стили страницы учитывают тёмную/светлую тему панели; отдельного API для
   записи нет намеренно.
+
+## Безопасность
+
+- Вкладка только читает файлы состояния из `XUI_WL_STATUS_DIR` (по умолчанию
+  `/var/lib/wl-sub`) и не изменяет БД, конфиг Xray и не перезапускает сервис.
+  Каталог должен быть доступен процессу `x-ui` только на чтение.
+- В публичном репозитории нет IP-адресов, доменов и логинов реальной
+  инфраструктуры; на скриншотах — синтетические данные (RFC 5737).
+- Об уязвимостях upstream-кода сообщайте по политике [SECURITY.md](SECURITY.md).
 
 ## Лицензия
 
