@@ -2888,6 +2888,21 @@ export const sections: readonly Section[] = [
   },
 
   {
+    id: 'white-lists',
+    title: 'White Lists',
+    description:
+      'Read-only overview of servers selected by external WL checkers. Reads wl_remote_status.json, wl_status.json and wl_freshness.json from XUI_WL_STATUS_DIR (default /var/lib/wl-sub); never changes the database or Xray configuration.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/wl/servers',
+        summary:
+          'White Lists overview: merged servers from the home and reserve checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness. Malformed or missing state files are reported per source instead of failing the request.',
+      },
+    ],
+  },
+
+  {
     id: 'reality-watch',
     title: 'REALITY watch',
     description:

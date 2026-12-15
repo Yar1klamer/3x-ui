@@ -7785,6 +7785,10 @@
       "description": "Per-inbound override endpoints. Each enabled host renders one extra subscription link/proxy with its own address/port/TLS, superseding the legacy externalProxy array. All endpoints under /panel/api/hosts."
     },
     {
+      "name": "White Lists",
+      "description": "Read-only overview of servers selected by external WL checkers. Reads wl_remote_status.json, wl_status.json and wl_freshness.json from XUI_WL_STATUS_DIR (default /var/lib/wl-sub); never changes the database or Xray configuration."
+    },
+    {
       "name": "REALITY watch",
       "description": "Spare targets per REALITY inbound. Every 10 minutes the panel checks each watched target from this server; after 3 failed checks in a row, an inbound with auto switch on moves to the first spare that passes the same check and a real REALITY connection through a throwaway Xray server and client. Inbounds on nodes, and targets on this machine or the LAN (a bare port, a unix socket, a private address), are not checked."
     },
@@ -19627,6 +19631,36 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/wl/servers": {
+      "get": {
+        "tags": [
+          "White Lists"
+        ],
+        "summary": "White Lists overview: merged servers from the home and reserve checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness. Malformed or missing state files are reported per source instead of failing the request.",
+        "operationId": "get_panel_api_wl_servers",
         "responses": {
           "200": {
             "description": "Successful response",
