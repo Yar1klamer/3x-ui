@@ -1,5 +1,8 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
+> [!NOTE]
+> **Форк с вкладкой «Белые списки».** Добавлена вкладка панели (только чтение), которая показывает серверы, отобранные внешними WL-чекерами, и свежесть публикации. Подробности — **[WL-TAB.md](WL-TAB.md)**, парный репозиторий — **[wl-checker](https://github.com/Yar1klamer/wl-checker)** (чекер, приёмник, агрегатор подписок). Остальной код — upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">
