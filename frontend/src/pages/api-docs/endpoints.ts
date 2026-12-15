@@ -2891,13 +2891,19 @@ export const sections: readonly Section[] = [
     id: 'white-lists',
     title: 'White Lists',
     description:
-      'Read-only overview of servers selected by external WL checkers. Reads wl_remote_status.json, wl_status.json and wl_freshness.json from XUI_WL_STATUS_DIR (default /var/lib/wl-sub); never changes the database or Xray configuration.',
+      'White Lists overview and panel-side settings. Reads configured checker snapshots, clients, usage and panel-settings.json from XUI_WL_STATUS_DIR (default /var/lib/wl-sub). POST /panel/api/wl/settings writes panel-settings.json and checker_config.json for wl-checker; it never changes the database or Xray configuration.',
     endpoints: [
       {
         method: 'GET',
         path: '/panel/api/wl/servers',
         summary:
-          'White Lists overview: merged servers from the home and reserve checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness. Malformed or missing state files are reported per source instead of failing the request.',
+          'White Lists overview: merged servers from configured checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness, editable settings, client WL switches and subscription usage.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/wl/settings',
+        summary:
+          'Save White Lists panel settings: checker sources, checker configuration for wl-checker (checker_config.json), custom extra subscriptions, priority presets and per-client WL switches. Returns the refreshed overview.',
       },
     ],
   },

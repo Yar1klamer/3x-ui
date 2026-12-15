@@ -21,9 +21,8 @@ const (
 	maxWlStatusFileSize = 8 << 20
 )
 
-// WlService reads white-list checker state from disk. It is deliberately
-// read-only: external checkers stay the single source of truth and keep publishing
-// status files without any changes on their side.
+// WlService reads white-list checker state, stores panel-side WL settings and
+// enriches subscriptions with ranked white-list profiles.
 type WlService struct{}
 
 // WlStatusDir returns the directory with the checker state files. Operators can
@@ -46,19 +45,33 @@ var wlSourceSpecs = []wlSourceSpec{
 	{id: "reserve", titleKey: "pages.wl.sources.reserve", file: "wl_status.json"},
 }
 
-// GetOverview reads the home and reserve checker snapshots plus the shared
-// freshness file. Missing or malformed files are reported per source instead of
+// GetOverview reads the configured checker snapshots plus settings, clients and
+// usage. Missing or malformed snapshot files are reported per source instead of
 // failing the whole endpoint, so the tab still shows whatever is available.
 func (s *WlService) GetOverview() (*entity.WlOverview, error) {
 	dir := s.WlStatusDir()
+	settings, settingsErr := s.loadSettings()
+	if settingsErr != nil {
+		settings = s.defaultSettings()
+	}
 	overview := &entity.WlOverview{
 		GeneratedAt: time.Now().UTC().Format(time.RFC3339),
 		StatusDir:   dir,
-		Sources:     make([]entity.WlSource, 0, len(wlSourceSpecs)),
+		Sources:     make([]entity.WlSource, 0, len(settings.Checkers)),
+		Config:      &settings,
+		SettingsError: func() string {
+			if settingsErr != nil {
+				return settingsErr.Error()
+			}
+			return ""
+		}(),
 	}
 
-	for _, spec := range wlSourceSpecs {
-		overview.Sources = append(overview.Sources, s.readSource(dir, spec))
+	for _, cfg := range settings.Checkers {
+		if strings.TrimSpace(cfg.ID) == "" {
+			continue
+		}
+		overview.Sources = append(overview.Sources, s.readConfiguredSource(dir, cfg))
 	}
 
 	if raw, err := readWlJSON(filepath.Join(dir, "wl_freshness.json")); err == nil {
@@ -67,15 +80,25 @@ func (s *WlService) GetOverview() (*entity.WlOverview, error) {
 			overview.FreshnessAvailable = true
 		}
 	}
+	overview.Clients = s.listClients(&settings)
+	overview.Usage = s.getUsage()
 	return overview, nil
 }
 
 func (s *WlService) readSource(dir string, spec wlSourceSpec) entity.WlSource {
 	path := filepath.Join(dir, spec.file)
 	src := entity.WlSource{
-		ID: spec.id, TitleKey: spec.titleKey, Path: path, Servers: []entity.WlServer{},
+		ID: spec.id, TitleKey: spec.titleKey, Type: "file", Location: spec.file,
+		Path: path, Enabled: true, Builtin: true, Servers: []entity.WlServer{},
 	}
 	raw, err := readWlJSON(path)
+	return populateWlSource(src, raw, err)
+}
+
+func populateWlSource(src entity.WlSource, raw any, err error) entity.WlSource {
+	if src.Servers == nil {
+		src.Servers = []entity.WlServer{}
+	}
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			src.Error = "file not found"

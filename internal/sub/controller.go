@@ -563,6 +563,14 @@ func (a *SUBController) subs(c *gin.Context) {
 	if err != nil || subs == nil {
 		writeSubError(c, err)
 	} else {
+		wlFormat := subPageFormatRaw
+		if loon {
+			wlFormat = "loon"
+		}
+		wlService := &service.WlService{}
+		if wlLinks := wlService.PrepareSubscription(subId, c.Query("wl_preset"), wlFormat, c.ClientIP(), userAgent); len(wlLinks) > 0 {
+			subs = append(subs, wlLinks...)
+		}
 		var result strings.Builder
 		if loon {
 			result.WriteString(loonSubscription(subs))
