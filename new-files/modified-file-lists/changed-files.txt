@@ -4,10 +4,13 @@ M	frontend/src/pages/api-docs/endpoints.ts
 A	frontend/src/pages/wl/WlPage.css
 A	frontend/src/pages/wl/WlPage.tsx
 M	frontend/src/routes/panelRoutes.tsx
+M	internal/sub/controller.go
 M	internal/web/controller/api.go
 A	internal/web/controller/wl.go
 A	internal/web/entity/wl.go
 A	internal/web/service/wl.go
+A	internal/web/service/wl_settings.go
+A	internal/web/service/wl_settings_test.go
 A	internal/web/service/wl_test.go
 M	internal/web/translation/ar-EG.json
 M	internal/web/translation/en-US.json

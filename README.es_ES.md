@@ -1,5 +1,26 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
+# 3x-ui WL fork — pestaña «White Lists» editable
+
+Fork de [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 con una sección **White Lists (WL)** añadida en el panel. La documentación de upstream 3x-ui sigue abajo; las novedades WL están aquí y en [WL-TAB.md](WL-TAB.md).
+
+## Qué añade la pestaña WL
+
+- **Checkers y fuentes editables** — añade, elimina y activa fuentes `file` y `http` desde el panel (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
+- **Configuración completa de `wl-checker`** — límites, hilos, TTL, índice, push y prioridad de fuentes; se escribe en `checker_config.json` dentro de `XUI_WL_STATUS_DIR` (`/var/lib/wl-sub` por defecto).
+- **Tus propias suscripciones** — `extra_sources` (id + lista de URL) gestionadas en la UI.
+- **Presets de prioridad** — pesos combinables de ping, país y velocidad, lista de países y límite de servidores; preset por defecto y opción `?wl_preset=`.
+- **WL por usuario** — cada cliente (`subId`) tiene su interruptor WL y preset; valor por defecto para nuevos clientes.
+- **Estadísticas de uso** — quién pidió la suscripción, cuándo, con o sin WL, preset y número de servidores WL.
+- **WL en suscripciones** — los enlaces WL se añaden a `/sub/<subId>` (base64/loon) y se ordenan por el preset.
+
+Repositorios asociados: [wl-checker](https://github.com/Yar1klamer/wl-checker) y [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade). Parche, lista de archivos y build: [patches/wl-tab.patch](patches/wl-tab.patch), [CHANGED-FILES.md](CHANGED-FILES.md), [BUILD.md](BUILD.md).
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="Pestaña White Lists — escritorio" width="900"></p>
+
+> [!NOTE]
+> La pestaña WL no modifica la base de datos del panel ni la configuración de Xray y no reinicia servicios: solo escribe `panel-settings.json`, `checker_config.json` y `wl-usage.json` en `XUI_WL_STATUS_DIR`. El resto del código es upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">

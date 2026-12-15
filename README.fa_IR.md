@@ -1,5 +1,26 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
+# فورک WL برای 3x-ui — تب ویرایش‌پذیر «White Lists»
+
+فورک [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) نسخه v3.12.0 با بخش **White Lists (WL)** در پنل. مستندات upstream در ادامه آمده است؛ قابلیت‌های WL در اینجا و در [WL-TAB.md](WL-TAB.md) توضیح داده شده‌اند.
+
+## آنچه تب WL اضافه می‌کند
+
+- **چکرها و منابع قابل ویرایش** — افزودن، حذف و فعال/غیرفعال کردن منابع `file` و `http` از پنل (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
+- **تنظیمات کامل `wl-checker`** — محدودیت‌ها، نخ‌ها، TTL، ایندکس، push و اولویت منابع؛ در `checker_config.json` در `XUI_WL_STATUS_DIR` (پیش‌فرض `/var/lib/wl-sub`) نوشته می‌شود.
+- **اشتراک‌های اختصاصی** — `extra_sources` (شناسه + لیست URL) در رابط کاربری.
+- **پیش‌تنظیم‌های اولویت** — وزن‌های ترکیبی ping، کشور و سرعت، لیست کشورها و سقف سرورها؛ پیش‌تنظیم پیش‌فرض و `?wl_preset=`.
+- **WL برای هر کاربر** — هر کلاینت (`subId`) کلید WL و پیش‌تنظیم خود را دارد؛ مقدار پیش‌فرض برای کاربران جدید.
+- **آمار استفاده** — چه کسی اشتراک را گرفت، چه زمانی، با WL یا بدون WL، کدام پیش‌تنظیم و چند سرور WL.
+- **WL در اشتراک‌ها** — لینک‌های WL به `/sub/<subId>` (base64/loon) اضافه و بر اساس پیش‌تنظیم مرتب می‌شوند.
+
+مخازن همراه: [wl-checker](https://github.com/Yar1klamer/wl-checker) و [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade). پچ، فهرست فایل‌ها و build: [patches/wl-tab.patch](patches/wl-tab.patch)، [CHANGED-FILES.md](CHANGED-FILES.md)، [BUILD.md](BUILD.md).
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="تب White Lists — دسکتاپ" width="900"></p>
+
+> [!NOTE]
+> تب WL پایگاه داده پنل و پیکربندی Xray را تغییر نمی‌دهد و سرویسی را ری‌استارت نمی‌کند؛ فقط `panel-settings.json`، `checker_config.json` و `wl-usage.json` را در `XUI_WL_STATUS_DIR` می‌نویسد. بقیه کد upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) است.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">

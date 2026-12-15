@@ -1,5 +1,26 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
+# فرع WL لـ 3x-ui — تبويب «White Lists» قابل للتعديل
+
+فرع من [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) الإصدار v3.12.0 مع قسم **White Lists (WL)** مضاف إلى اللوحة. وثائق upstream أدناه؛ إضافات WL مشروحة هنا وفي [WL-TAB.md](WL-TAB.md).
+
+## ما يضيفه تبويب WL
+
+- **مدققات ومصادر قابلة للتعديل** — إضافة وحذف وتفعيل مصادر `file` و`http` من اللوحة (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
+- **إعدادات `wl-checker` كاملة** — الحدود، الخيوط، TTL، الفهرس، push وأولوية المصادر؛ تُكتب في `checker_config.json` داخل `XUI_WL_STATUS_DIR` (الافتراضي `/var/lib/wl-sub`).
+- **اشتراكات خاصة** — `extra_sources` (معرّف + قائمة URL) من الواجهة.
+- **إعدادات أولوية مسبقة** — أوزان مشتركة للـ ping والبلد والسرعة، قائمة البلدان وحد الخوادم؛ إعداد افتراضي وخيار `?wl_preset=`.
+- **WL لكل مستخدم** — لكل عميل (`subId`) مفتاح WL وإعداد مسبق خاص؛ وقيمة افتراضية للعملاء الجدد.
+- **إحصاءات الاستخدام** — من طلب الاشتراك، ومتى، مع WL أو بدونه، أي إعداد، وكم خادم WL.
+- **WL في الاشتراكات** — تُضاف روابط WL إلى `/sub/<subId>` (base64/loon) وتُرتّب حسب الإعداد المسبق.
+
+المستودعات المرافقة: [wl-checker](https://github.com/Yar1klamer/wl-checker) و[3xui-cascade](https://github.com/Yar1klamer/3xui-cascade). التصحيح وقائمة الملفات والبناء: [patches/wl-tab.patch](patches/wl-tab.patch)، [CHANGED-FILES.md](CHANGED-FILES.md)، [BUILD.md](BUILD.md).
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="تبويب White Lists — سطح المكتب" width="900"></p>
+
+> [!NOTE]
+> تبويب WL لا يغيّر قاعدة بيانات اللوحة أو إعداد Xray ولا يعيد تشغيل الخدمات: يكتب فقط `panel-settings.json` و`checker_config.json` و`wl-usage.json` في `XUI_WL_STATUS_DIR`. بقية الكود من upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">

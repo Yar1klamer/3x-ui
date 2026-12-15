@@ -1,5 +1,26 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
+# 3x-ui WL 分支 — 可编辑的「White Lists」标签页
+
+基于 [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 的分支，在面板中新增了 **White Lists (WL)** 区块。下方为 upstream 3x-ui 文档；WL 新增功能见此处和 [WL-TAB.md](WL-TAB.md)。
+
+## WL 标签页新增功能
+
+- **可编辑的 WL 检查器与来源** — 在面板中添加、删除、启用 `file` 和 `http` 来源（`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`）。
+- **完整的 `wl-checker` 设置** — 限制、线程、TTL、索引、push 和来源优先级；写入 `XUI_WL_STATUS_DIR`（默认 `/var/lib/wl-sub`）中的 `checker_config.json`。
+- **自定义订阅** — 在界面中管理 `extra_sources`（id + URL 列表）。
+- **优先级预设** — 可组合的 ping、国家和速度权重，国家列表和服务器上限；默认预设及 `?wl_preset=`。
+- **按用户启用 WL** — 每个客户端（`subId`）有自己的 WL 开关和预设；新客户端有默认值。
+- **使用统计** — 谁在何时请求订阅、是否带 WL、使用哪个预设以及返回了多少 WL 服务器。
+- **订阅中的 WL** — 将 WL 链接追加到 `/sub/<subId>`（base64/loon），并按预设排序。
+
+伴随仓库：[wl-checker](https://github.com/Yar1klamer/wl-checker) 和 [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade)。上游补丁、文件列表和构建信息：[patches/wl-tab.patch](patches/wl-tab.patch)、[CHANGED-FILES.md](CHANGED-FILES.md)、[BUILD.md](BUILD.md)。
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="White Lists 标签页 — 桌面" width="900"></p>
+
+> [!NOTE]
+> WL 标签页不修改面板数据库或 Xray 配置，也不重启服务：只写入 `XUI_WL_STATUS_DIR` 中的 `panel-settings.json`、`checker_config.json` 和 `wl-usage.json`。其余代码来自 upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui)。
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">

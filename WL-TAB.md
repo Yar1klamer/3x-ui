@@ -27,33 +27,35 @@ WL-чекеры, состояние публикации и даёт редак�
 | Файл | Назначение |
 |---|---|
 | `internal/web/service/wl.go` | чтение файлов состояния, сборка `WlOverview`, нормализация ссылок |
-| `internal/web/entity/wl.go` | модели `WlServer`, `WlSource`, `WlOverview` |
+| `internal/web/service/wl_settings.go` | настройки WL, запись `checker_config.json`, пресеты, выдача WL в подписке, статистика |
+| `internal/web/entity/wl.go` | модели `WlServer`, `WlSource`, `WlOverview`, настроек и статистики |
 | `internal/web/controller/wl.go` | `GET /panel/api/wl/servers`, `POST /panel/api/wl/settings` |
-| `internal/web/service/wl_settings.go` | настройки, запись `checker_config.json`, ранжирование и выдача WL в подписке, статистика |
 | `internal/web/controller/api.go` | регистрация `api.Group("/wl")` |
-| `internal/web/service/wl_test.go` | тесты сервиса (чтение, пустые/битые файлы, fallback) |
-| `frontend/src/pages/wl/WlPage.tsx` | страница вкладки (таблица, фильтры, копирование ссылок) |
-| `frontend/src/pages/wl/WlPage.css` | стили |
+| `internal/sub/controller.go` | добавление WL-ссылок в `/sub/<subId>` при включённом WL |
+| `internal/web/service/wl_test.go` | тесты чтения состояния (два источника, пустые/битые файлы, fallback) |
+| `internal/web/service/wl_settings_test.go` | тесты настроек, пресетов, ранжирования и выдачи WL |
+| `frontend/src/pages/wl/WlPage.tsx` | страница вкладки: обзор, редактор чекеров/настроек, пресеты, пользователи, статистика |
+| `frontend/src/pages/wl/WlPage.css` | стили страницы |
 | `frontend/src/routes/panelRoutes.tsx` | маршрут `/wl` |
 | `frontend/src/components/command-palette/CommandPalette.tsx` | поиск по команде «Белые списки» |
-| `internal/web/translation/*.json` | переводы для 16 языков (`pages.wl`, `menu.wl`) |
+| `internal/web/translation/*.json` (14 файлов) | ключи `menu.wl`, `pages.wl.*` для всех локалей панели |
+| `frontend/src/pages/api-docs/endpoints.ts`, `frontend/public/openapi.json` | каталог API и OpenAPI для WL-эндпоинтов |
 
 ## Как работает
 
 1. Сервис читает каталог `XUI_WL_STATUS_DIR` (по умолчанию `/var/lib/wl-sub`):
-   - `wl_remote_status.json` → источник `home` (последний пуш домашнего чекера);
-   - `wl_status.json` → источник `reserve` (локальный прогон резервного чекера);
-   - `wl_freshness.json` → блок свежести публикации и HTTPS-подписки.
-2. Битые или отсутствующие файлы не ломают страницу: источник помечается
-   ошибкой (`available: false`, `error`), остальные показываются как обычно.
-3. Серверы объединяются по адресу `host:port`; в таблице — метка, адрес,
-   транспорт (`net`/`sec`), скорость, TCP/TTFB, признак кэша, источник и ссылка
-   «Копировать». Метка не обязана содержать скорость.
-4. Фильтры: «Все», «Домашний чекер», «Резервный чекер»; на мобильных таблица
-   прокручивается горизонтально.
-5. `GET /panel/api/wl/servers` и `POST /panel/api/wl/settings` защищены обычной сессией/API-токеном панели.
-6. `wl-checker` автоматически читает `checker_config.json` из своего `state_dir` (или из `WL_CONFIG`); если файла нет — работает на прежних дефолтах.
-7. При запросе `/sub/<subId>` панель добавляет отобранные WL-ссылки в конец подписки, если для `subId` включён WL. Пресет берётся из настройки пользователя, затем `defaultPreset`, либо из `?wl_preset=` (если разрешено). Ссылки сортируются по выбранным весам; дубликаты URI убираются.
+   - `wl_remote_status.json` → домашний чекер;
+   - `wl_status.json` → резервный/локальный источник;
+   - `wl_freshness.json` → блок свежести публикации и HTTPS-подписки;
+   - дополнительные источники (`file`/`http`), перечисленные в `panel-settings.json`.
+2. Битые или отсутствующие файлы не ломают страницу: источник помечается ошибкой (`available: false`, `error`), остальные показываются как обычно.
+3. Серверы объединяются по адресу `host:port`; в таблице — метка, адрес, транспорт (`net`/`sec`), скорость, TCP/TTFB, признак кэша, источник и ссылка «Копировать». Метка не обязана содержать скорость.
+4. Фильтры: «Все», «Домашний чекер», «Резервный чекер», а также динамические источники; на мобильных таблица прокручивается горизонтально.
+5. `GET /panel/api/wl/servers` и `POST /panel/api/wl/settings` защищены обычной сессией/API-токеном панели. Настройки пишутся в `panel-settings.json` и `checker_config.json`.
+6. В интерфейсе можно менять источники-чекеры, параметры `wl-checker` (лимиты, потоки, TTL, индекс, push, приоритет источников), свои подписки `extra_sources`, пресеты приоритета и WL-тумблер/пресет для каждого `subId`.
+7. `wl-checker` автоматически читает `checker_config.json` из своего `state_dir` (если не задан `--config`/`WL_CONFIG`); если файла нет — работает на прежних дефолтах.
+8. При запросе `/sub/<subId>` панель добавляет отобранные WL-ссылки в конец подписки, если для `subId` включён WL. Пресет берётся из настройки пользователя, затем `defaultPreset`, либо из `?wl_preset=` (если разрешено). Ссылки сортируются по выбранным весам; дубликаты URI убираются.
+9. Каждый запрос подписки фиксируется в `wl-usage.json`: `subId`, время, IP/User-Agent, был ли WL, пресет и число выданных WL-серверов.
 
 ## Установка
 
@@ -68,8 +70,7 @@ CGO_ENABLED=1 go build -ldflags "-w -s" -o x-ui .
 
 Требования к окружению панели:
 
-- каталог состояния чекеров доступен процессу `x-ui` на чтение
-  (`XUI_WL_STATUS_DIR`, по умолчанию `/var/lib/wl-sub`);
+- каталог состояния (`XUI_WL_STATUS_DIR`, по умолчанию `/var/lib/wl-sub`) доступен процессу `x-ui` на чтение статусов и запись файлов настроек/статистики; `wl-checker` читает из него `checker_config.json` и пишет статусы;
 - версии Go/Node — как в upstream `go.mod` и `.nvmrc` (сейчас Go 1.27.5, Node 26).
 
 ## Патч против upstream
@@ -95,16 +96,18 @@ CGO_ENABLED=1 go build -ldflags "-w -s" -o x-ui .
 ## Тесты и проверка
 
 ```bash
-# Go-тесты WL-сервиса
-CGO_ENABLED=1 go test ./internal/web/service -run TestWlService -v
+# Go-тесты WL-сервиса и подписки
+CGO_ENABLED=1 go test ./internal/web/service ./internal/sub -v
+CGO_ENABLED=1 go test ./internal/web -run TestRouteRegistryContract
 
 # фронтенд
-cd frontend && npm run build
+cd frontend && npx tsc --noEmit && npm run build
 ```
 
-Результат на чистом upstream `main` (коммит `59c9bdfb`): WL-патч применяется
-без конфликтов, `go build` и `go test ./internal/web/service -run TestWlService`
-зелёные, `npm run build` собирается.
+Результат на резерве (15.12.2026): `go test ./internal/web/service` и `./internal/sub` — PASS
+(включая тесты настроек, пресетов и выдачи WL), контракт маршрутов — PASS, `tsc --noEmit`
+и `npm run build` — OK; в `wl-checker` — 29 офлайн-тестов. Патч против upstream проверен
+через `git apply --check` на базе `59c9bdfb`.
 
 ## Формат файлов состояния
 
@@ -121,21 +124,45 @@ cd frontend && npm run build
 - `wl_freshness.json` — `publication` (`published_at_utc`, `age_seconds`,
   `published_count`, `result`) и `client` (`result`, `checked_at_utc`).
 
+### Файлы панели
+
+Панель пишет в `XUI_WL_STATUS_DIR` только собственные JSON-файлы (БД панели и конфиг Xray
+не изменяются):
+
+- `panel-settings.json` — источники-чекеры, `extra_sources`, пресеты приоритета, WL-тумблеры
+  и пресеты пользователей, значение по умолчанию;
+- `checker_config.json` — сгенерированная конфигурация `wl-checker`, которую он читает из
+  своего `state_dir`;
+- `wl-usage.json` — статистика запросов подписки (`subId`, время, IP/UA, WL, пресет, число
+  WL-серверов).
+
 ## Ограничения
 
-- Вкладка не управляет чекером: запуск, настройка источников и публикация —
-  задачи `wl-checker` и systemd-таймеров.
+- Вкладка не запускает проверки и публикацию: запуск, таймеры и push остаются на `wl-checker`
+  и systemd; панель только пишет `checker_config.json` и настройки.
+- WL-ссылки добавляются только в основную подписку `/sub/<subId>` (base64/loon);
+  JSON/Clash-эндпоинты не изменяются.
+- Если `wl-checker` работает на другом хосте, каталог `state_dir` с `checker_config.json`
+  нужно расшарить/скопировать или указать `WL_CONFIG`.
 - Скорость и доступность узлов — по данным чекера на момент его прогона.
-- Стили страницы учитывают тёмную/светлую тему панели; отдельного API для
-  записи нет намеренно.
+- `wl_freshness.json` читается как есть; если отдельных меток нет, баннер просто не показывается.
+- Порог «устарело» — 45 минут (как в существующем HTTPS-зонде).
+- API возвращает приватные `uri` профилей и статистику использования (IP/UA): доступ только
+  по сессии панели, не публиковать ответы API и не давать доступ к вкладке посторонним.
+- `x-ui update` перезаписывает кастомный бинарник официальным — после обновления панели
+  WL-сборку нужно установить заново.
 
 ## Безопасность
 
-- Вкладка только читает файлы состояния из `XUI_WL_STATUS_DIR` (по умолчанию
-  `/var/lib/wl-sub`) и не изменяет БД, конфиг Xray и не перезапускает сервис.
-  Каталог должен быть доступен процессу `x-ui` только на чтение.
-- В публичном репозитории нет IP-адресов, доменов и логинов реальной
-  инфраструктуры; на скриншотах — синтетические данные (RFC 5737).
+- Вкладка читает статусы из `XUI_WL_STATUS_DIR` и пишет только `panel-settings.json`,
+  `checker_config.json` и `wl-usage.json`; она не изменяет БД панели, конфиг Xray и не
+  перезапускает сервисы.
+- Процессу `x-ui` нужны чтение статусов и запись файлов настроек/статистики в
+  `XUI_WL_STATUS_DIR`; `wl-checker` — чтение `checker_config.json` и запись статусов. Права
+  лучше ограничить владельцем/группой сервиса.
+- `wl-usage.json` содержит IP и User-Agent клиентов — считать эти данные приватными.
+- В публичном репозитории нет IP-адресов, доменов и логинов реальной инфраструктуры; на
+  скриншотах — синтетические данные (RFC 5737).
 - Об уязвимостях upstream-кода сообщайте по политике [SECURITY.md](SECURITY.md).
 
 ## Лицензия

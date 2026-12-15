@@ -1,21 +1,26 @@
 # Изменённые файлы
 
 Полный diff — в [patches/wl-tab.patch](patches/wl-tab.patch). Список из
-`git diff --name-status 59c9bdfb..HEAD -- internal/web frontend/src frontend/public`:
+`git diff --name-status 59c9bdfb..HEAD -- internal frontend/src frontend/public`:
 
 | Файл | Статус | Зачем |
 |---|---|---|
-| `internal/web/service/wl.go` | A | сервис чтения файлов состояния, нормализация серверов и ссылок |
-| `internal/web/service/wl_test.go` | A | 4 теста: два источника, отсутствие файлов, битый JSON, fallback ссылок |
-| `internal/web/entity/wl.go` | A | структуры `WlServer`, `WlSource`, `WlOverview` |
-| `internal/web/controller/wl.go` | A | `GET /panel/api/wl/servers` |
-| `internal/web/controller/api.go` | M | регистрация группы `/wl` |
-| `frontend/src/pages/wl/WlPage.tsx` | A | страница «Белые списки» (таблица, фильтры, карточки, копирование) |
-| `frontend/src/pages/wl/WlPage.css` | A | стили страницы |
+| `frontend/public/openapi.json` | M | пересобран OpenAPI с WL-эндпоинтами |
+| `frontend/src/components/command-palette/CommandPalette.tsx` | M | команда «Белые списки» в command palette |
+| `frontend/src/pages/api-docs/endpoints.ts` | M | каталог API для `GET /panel/api/wl/servers` и `POST /panel/api/wl/settings` |
+| `frontend/src/pages/wl/WlPage.css` | A | стили страницы WL |
+| `frontend/src/pages/wl/WlPage.tsx` | A | страница WL: обзор, редактор чекеров/настроек, пресеты, пользователи, статистика |
 | `frontend/src/routes/panelRoutes.tsx` | M | маршрут `/wl` |
-| `frontend/src/components/command-palette/CommandPalette.tsx` | M | ключевые слова для поиска команды |
-| `internal/web/translation/*.json` (14 шт.) | M | ключи `pages.wl.*` и `menu.wl` |
-| `frontend/src/pages/api-docs/endpoints.ts` | M | запись `GET /panel/api/wl/servers` для каталога API (требование `TestRouteRegistryContract`) |
-| `frontend/public/openapi.json` | M | пересобран из `endpoints.ts` при `npm run build` |
+| `internal/sub/controller.go` | M | выдача WL-ссылок в `/sub/<subId>` и запись статистики |
+| `internal/web/controller/api.go` | M | регистрация группы `/panel/api/wl` |
+| `internal/web/controller/wl.go` | A | `GET /panel/api/wl/servers`, `POST /panel/api/wl/settings` |
+| `internal/web/entity/wl.go` | A | модели WL, настроек, пресетов и статистики |
+| `internal/web/service/wl.go` | A | чтение статусов, сборка `WlOverview`, нормализация ссылок |
+| `internal/web/service/wl_settings.go` | A | настройки WL, `checker_config.json`, пресеты, ранжирование и статистика |
+| `internal/web/service/wl_settings_test.go` | A | тесты настроек, пресетов, ранжирования и выдачи WL |
+| `internal/web/service/wl_test.go` | A | тесты чтения статусов и устойчивости к битым файлам |
+| `internal/web/translation/*.json` (14 файлов) | M | ключи `menu.wl`, `pages.wl.*` для всех локалей панели |
 
-Новые файлы также продублированы в каталоге `new-files/`.
+Новые файлы продублированы в каталоге `new-files/`; актуальный список изменений —
+`new-files/modified-file-lists/changed-files.txt`. Контрольные суммы патча и `new-files/`
+лежат в `scripts/CHECKSUMS.sha256` (проверка: `bash scripts/verify-checksums.sh`).

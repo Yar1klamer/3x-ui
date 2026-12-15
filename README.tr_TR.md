@@ -1,5 +1,26 @@
 [English](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Русский](/README.ru_RU.md) | [Türkçe](/README.tr_TR.md)
 
+# 3x-ui WL çatalı — düzenlenebilir «White Lists» sekmesi
+
+[MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 çatalına panelde **White Lists (WL)** bölümü eklendi. Aşağıda upstream 3x-ui belgeleri yer alır; WL eklemeleri burada ve [WL-TAB.md](WL-TAB.md) içinde anlatılır.
+
+## WL sekmesinin ekledikleri
+
+- **Düzenlenebilir WL denetleyicileri ve kaynakları** — `file` ve `http` kaynaklarını panelden ekleyin, silin, açıp kapatın (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
+- **Tam `wl-checker` ayarları** — limitler, iş parçacıkları, TTL, dizin, push ve kaynak önceliği; `XUI_WL_STATUS_DIR` içindeki `checker_config.json` dosyasına yazılır (varsayılan `/var/lib/wl-sub`).
+- **Kendi abonelikleriniz** — `extra_sources` (id + URL listesi) arayüzden yönetilir.
+- **Öncelik ön ayarları** — birleştirilebilir ping, ülke ve hız ağırlıkları, ülke listesi ve sunucu limiti; varsayılan ön ayar ve `?wl_preset=` seçeneği.
+- **Kullanıcı başına WL** — her istemcinin (`subId`) kendi WL anahtarı ve ön ayarı vardır; yeni istemciler için varsayılan değer.
+- **Kullanım istatistikleri** — aboneliği kimin ne zaman aldığı, WL ile veya WL'siz, hangi ön ayarla ve kaç WL sunucusuyla.
+- **Aboneliklerde WL** — WL bağlantıları `/sub/<subId>` (base64/loon) sonuna eklenir ve seçilen ön ayara göre sıralanır.
+
+Yan depolar: [wl-checker](https://github.com/Yar1klamer/wl-checker) ve [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade). Upstream'e yama, dosya listesi ve derleme: [patches/wl-tab.patch](patches/wl-tab.patch), [CHANGED-FILES.md](CHANGED-FILES.md), [BUILD.md](BUILD.md).
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="White Lists sekmesi — masaüstü" width="900"></p>
+
+> [!NOTE]
+> WL sekmesi panel veritabanını veya Xray yapılandırmasını değiştirmez ve servisleri yeniden başlatmaz: yalnızca `XUI_WL_STATUS_DIR` içindeki `panel-settings.json`, `checker_config.json` ve `wl-usage.json` dosyalarını yazar. Kodun geri kalanı upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./media/3x-ui-dark.png">
