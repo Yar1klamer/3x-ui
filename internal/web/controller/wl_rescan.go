@@ -36,9 +36,9 @@ func (a *WlController) rescanStatus(c *gin.Context) { wlRun(c, "status", "") }
 
 func (a *WlController) rescan(c *gin.Context) {
 	var request struct {
-		Source string `json:"source"`
+		Source string `json:"source" form:"source"`
 	}
-	if c.ShouldBindJSON(&request) != nil || (request.Source != "all" && request.Source != "home" && request.Source != "reserve") {
+	if c.ShouldBind(&request) != nil || (request.Source != "all" && request.Source != "home" && request.Source != "reserve") {
 		jsonObj(c, nil, errors.New("invalid checker selection"))
 		return
 	}

@@ -325,7 +325,11 @@ export default function WlPage() {
   const startScan = async () => {
     setStartingScan(true);
     try {
-      const result = await HttpUtil.post<ScanState>('/panel/api/wl/rescan', { source: scanSource }, { silent: true });
+      const result = await HttpUtil.post<ScanState>(
+        '/panel/api/wl/rescan',
+        { source: scanSource },
+        { headers: { 'Content-Type': 'application/json' }, silent: true },
+      );
       if (!result?.success || !result.obj) throw new Error();
       queryClient.setQueryData(['wl', 'rescan'], result.obj);
     } catch {
@@ -612,6 +616,7 @@ export default function WlPage() {
     if (!draft) return;
     setSaving(true);
     const res = await HttpUtil.post<WlOverview>('/panel/api/wl/settings', draft, {
+      headers: { 'Content-Type': 'application/json' },
       silent: true,
     });
     setSaving(false);
