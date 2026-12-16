@@ -19684,6 +19684,64 @@
         }
       }
     },
+    "/panel/api/wl/rescan": {
+      "post": {
+        "tags": [
+          "White Lists"
+        ],
+        "summary": "Start a rescan from all, home or reserve.",
+        "operationId": "post_panel_api_wl_rescan",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "White Lists"
+        ],
+        "summary": "Read rescan and publication status.",
+        "operationId": "get_panel_api_wl_rescan",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/wl/settings": {
       "post": {
         "tags": [

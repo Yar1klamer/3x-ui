@@ -309,6 +309,35 @@ export default function WlPage() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [scanSource, setScanSource] = useState('all');
+  const [startingScan, setStartingScan] = useState(false);
+  type ScanState = { state: string; source: string; count: number };
+  const scan = useQuery({
+    queryKey: ['wl', 'rescan'],
+    queryFn: async () => {
+      const result = await HttpUtil.get<ScanState>('/panel/api/wl/rescan', undefined, { silent: true });
+      if (!result?.success || !result.obj) throw new Error('Coordinator unavailable');
+      return result.obj;
+    },
+    retry: false,
+    refetchInterval: (query) => query.state.data?.state === 'running' ? 3000 : 30000,
+  });
+  const startScan = async () => {
+    setStartingScan(true);
+    try {
+      const result = await HttpUtil.post<ScanState>('/panel/api/wl/rescan', { source: scanSource }, { silent: true });
+      if (!result?.success || !result.obj) throw new Error();
+      queryClient.setQueryData(['wl', 'rescan'], result.obj);
+    } catch {
+      messageApi.error(t('pages.wl.rescan.failed'));
+    } finally {
+      setStartingScan(false);
+    }
+  };
+  useEffect(() => {
+    if (scan.data?.state === 'done') void queryClient.invalidateQueries({ queryKey: ['wl', 'servers'] });
+  }, [scan.data, queryClient]);
+
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: ['wl', 'servers'],
     queryFn: fetchOverview,
@@ -1852,6 +1881,14 @@ export default function WlPage() {
                           </Button>
                         </>
                       ) : null}
+                      <Select aria-label={t('pages.wl.rescan.source')} value={scanSource} onChange={setScanSource}
+                        disabled={startingScan || scan.data?.state === 'running'}
+                        options={['all', 'home', 'reserve'].map(value => ({ value, label: t(value === 'all' ? 'pages.wl.rescan.all' : 'pages.wl.sources.' + value) }))} />
+                      <Button onClick={startScan} disabled={scan.isError || !scan.data} loading={startingScan || scan.data?.state === 'running'}>
+                        {t('pages.wl.rescan.button')}
+                      </Button>
+                      <span role="status">{scan.isError ? t('pages.wl.rescan.unavailable') :
+                        scan.data && scan.data.state !== 'idle' ? t('pages.wl.rescan.' + scan.data.state, { count: scan.data.count }) : ''}</span>
                       <Button
                         icon={<ReloadOutlined aria-hidden />}
                         loading={isFetching}

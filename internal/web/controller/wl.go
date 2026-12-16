@@ -20,6 +20,8 @@ func NewWlController(g *gin.RouterGroup) *WlController {
 
 func (a *WlController) initRouter(g *gin.RouterGroup) {
 	g.GET("/servers", a.servers)
+	g.GET("/rescan", a.rescanStatus)
+	g.POST("/rescan", a.rescan)
 	g.POST("/settings", a.saveSettings)
 }
 

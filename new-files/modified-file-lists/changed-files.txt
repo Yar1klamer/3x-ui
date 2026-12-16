@@ -7,6 +7,7 @@ M	frontend/src/routes/panelRoutes.tsx
 M	internal/sub/controller.go
 M	internal/web/controller/api.go
 A	internal/web/controller/wl.go
+A	internal/web/controller/wl_rescan.go
 A	internal/web/entity/wl.go
 A	internal/web/service/wl.go
 A	internal/web/service/wl_settings.go
@@ -26,3 +27,6 @@ M	internal/web/translation/uk-UA.json
 M	internal/web/translation/vi-VN.json
 M	internal/web/translation/zh-CN.json
 M	internal/web/translation/zh-TW.json
+A	scripts/test_wl_rescan.py
+A	scripts/wl-rescan-worker.py
+A	scripts/wl-rescan.py

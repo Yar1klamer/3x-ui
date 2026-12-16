@@ -583,6 +583,14 @@ func (s *WlService) readConfiguredSource(dir string, cfg entity.WlCheckerSource)
 		return populateWlSource(src, raw, err)
 	}
 	path := s.wlLocationPath(dir, cfg.Location)
+	if cfg.Builtin && (cfg.ID == "home" || cfg.ID == "reserve") {
+		manualPath := filepath.Join(dir, "wl-manual-"+cfg.ID+".json")
+		current, currentErr := os.Stat(path)
+		manual, manualErr := os.Stat(manualPath)
+		if currentErr == nil && manualErr == nil && manual.ModTime().After(current.ModTime()) {
+			path = manualPath
+		}
+	}
 	src.Path = path
 	if path == "" {
 		return populateWlSource(src, nil, fmt.Errorf("location is empty"))

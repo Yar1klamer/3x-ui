@@ -2901,6 +2901,16 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/wl/rescan',
+        summary: 'Start a rescan from all, home or reserve.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/wl/rescan',
+        summary: 'Read rescan and publication status.',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/wl/settings',
         summary:
           'Save White Lists panel settings: checker sources, checker configuration for wl-checker (checker_config.json), custom extra subscriptions, priority presets and per-client WL switches. Returns the refreshed overview.',

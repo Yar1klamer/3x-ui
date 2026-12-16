@@ -2814,6 +2814,7 @@
       "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
     },
     "wl": {
+      "rescan": {"source": "Scan from", "all": "Both checkers", "button": "Rescan", "running": "Scan in progress", "done": "Published profiles: {{count}}", "failed": "Scan failed", "unavailable": "Checkers unavailable"},
       "title": "White Lists",
       "subtitle": "Servers selected by the home and reserve WL checkers",
       "sources": {

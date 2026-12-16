@@ -1,5 +1,5 @@
 diff --git a/frontend/public/openapi.json b/frontend/public/openapi.json
-index 2552572..2b9bdec 100644
+index 2552572..3d9dd67 100644
 --- a/frontend/public/openapi.json
 +++ b/frontend/public/openapi.json
 @@ -7784,6 +7784,10 @@
@@ -13,7 +13,7 @@ index 2552572..2b9bdec 100644
      {
        "name": "REALITY watch",
        "description": "Spare targets per REALITY inbound. Every 10 minutes the panel checks each watched target from this server; after 3 failed checks in a row, an inbound with auto switch on moves to the first spare that passes the same check and a real REALITY connection through a throwaway Xray server and client. Inbounds on nodes, and targets on this machine or the LAN (a bare port, a unix socket, a private address), are not checked."
-@@ -19650,6 +19654,66 @@
+@@ -19650,6 +19654,124 @@
          }
        }
      },
@@ -24,6 +24,64 @@ index 2552572..2b9bdec 100644
 +        ],
 +        "summary": "White Lists overview: merged servers from configured checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness, editable settings, client WL switches and subscription usage.",
 +        "operationId": "get_panel_api_wl_servers",
++        "responses": {
++          "200": {
++            "description": "Successful response",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object",
++                  "properties": {
++                    "success": {
++                      "type": "boolean"
++                    },
++                    "msg": {
++                      "type": "string"
++                    },
++                    "obj": {}
++                  }
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/panel/api/wl/rescan": {
++      "post": {
++        "tags": [
++          "White Lists"
++        ],
++        "summary": "Start a rescan from all, home or reserve.",
++        "operationId": "post_panel_api_wl_rescan",
++        "responses": {
++          "200": {
++            "description": "Successful response",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object",
++                  "properties": {
++                    "success": {
++                      "type": "boolean"
++                    },
++                    "msg": {
++                      "type": "string"
++                    },
++                    "obj": {}
++                  }
++                }
++              }
++            }
++          }
++        }
++      },
++      "get": {
++        "tags": [
++          "White Lists"
++        ],
++        "summary": "Read rescan and publication status.",
++        "operationId": "get_panel_api_wl_rescan",
 +        "responses": {
 +          "200": {
 +            "description": "Successful response",
@@ -93,10 +151,10 @@ index 5bf820c..4faf7b6 100644
    '/routing': ['routing', 'rules', 'geoip', 'geosite', 'direct', 'block'],
    '/settings': ['settings', 'config', 'port', 'password', 'ssl', 'telegram'],
 diff --git a/frontend/src/pages/api-docs/endpoints.ts b/frontend/src/pages/api-docs/endpoints.ts
-index ec22ec8..daafb57 100644
+index ec22ec8..cf85780 100644
 --- a/frontend/src/pages/api-docs/endpoints.ts
 +++ b/frontend/src/pages/api-docs/endpoints.ts
-@@ -2887,6 +2887,27 @@ export const sections: readonly Section[] = [
+@@ -2887,6 +2887,37 @@ export const sections: readonly Section[] = [
      ],
    },
  
@@ -111,6 +169,16 @@ index ec22ec8..daafb57 100644
 +        path: '/panel/api/wl/servers',
 +        summary:
 +          'White Lists overview: merged servers from configured checkers with address, transport, speed, TCP/TTFB, cache flag and source, plus publication freshness, editable settings, client WL switches and subscription usage.',
++      },
++      {
++        method: 'POST',
++        path: '/panel/api/wl/rescan',
++        summary: 'Start a rescan from all, home or reserve.',
++      },
++      {
++        method: 'GET',
++        path: '/panel/api/wl/rescan',
++        summary: 'Read rescan and publication status.',
 +      },
 +      {
 +        method: 'POST',
@@ -252,10 +320,10 @@ index 0000000..ef3ccf6
 +}
 diff --git a/frontend/src/pages/wl/WlPage.tsx b/frontend/src/pages/wl/WlPage.tsx
 new file mode 100644
-index 0000000..aedb840
+index 0000000..ce4f714
 --- /dev/null
 +++ b/frontend/src/pages/wl/WlPage.tsx
-@@ -0,0 +1,1930 @@
+@@ -0,0 +1,1967 @@
 +import { useCallback, useEffect, useMemo, useState } from 'react';
 +import type { ReactNode } from 'react';
 +import { useTranslation } from 'react-i18next';
@@ -566,6 +634,35 @@ index 0000000..aedb840
 +  const [draft, setDraft] = useState<WlPanelSettings | null>(null);
 +  const [dirty, setDirty] = useState(false);
 +  const [saving, setSaving] = useState(false);
++
++  const [scanSource, setScanSource] = useState('all');
++  const [startingScan, setStartingScan] = useState(false);
++  type ScanState = { state: string; source: string; count: number };
++  const scan = useQuery({
++    queryKey: ['wl', 'rescan'],
++    queryFn: async () => {
++      const result = await HttpUtil.get<ScanState>('/panel/api/wl/rescan', undefined, { silent: true });
++      if (!result?.success || !result.obj) throw new Error('Coordinator unavailable');
++      return result.obj;
++    },
++    retry: false,
++    refetchInterval: (query) => query.state.data?.state === 'running' ? 3000 : 30000,
++  });
++  const startScan = async () => {
++    setStartingScan(true);
++    try {
++      const result = await HttpUtil.post<ScanState>('/panel/api/wl/rescan', { source: scanSource }, { silent: true });
++      if (!result?.success || !result.obj) throw new Error();
++      queryClient.setQueryData(['wl', 'rescan'], result.obj);
++    } catch {
++      messageApi.error(t('pages.wl.rescan.failed'));
++    } finally {
++      setStartingScan(false);
++    }
++  };
++  useEffect(() => {
++    if (scan.data?.state === 'done') void queryClient.invalidateQueries({ queryKey: ['wl', 'servers'] });
++  }, [scan.data, queryClient]);
 +
 +  const { data, isLoading, isFetching, error, refetch } = useQuery({
 +    queryKey: ['wl', 'servers'],
@@ -2110,6 +2207,14 @@ index 0000000..aedb840
 +                          </Button>
 +                        </>
 +                      ) : null}
++                      <Select aria-label={t('pages.wl.rescan.source')} value={scanSource} onChange={setScanSource}
++                        disabled={startingScan || scan.data?.state === 'running'}
++                        options={['all', 'home', 'reserve'].map(value => ({ value, label: t(value === 'all' ? 'pages.wl.rescan.all' : 'pages.wl.sources.' + value) }))} />
++                      <Button onClick={startScan} disabled={scan.isError || !scan.data} loading={startingScan || scan.data?.state === 'running'}>
++                        {t('pages.wl.rescan.button')}
++                      </Button>
++                      <span role="status">{scan.isError ? t('pages.wl.rescan.unavailable') :
++                        scan.data && scan.data.state !== 'idle' ? t('pages.wl.rescan.' + scan.data.state, { count: scan.data.count }) : ''}</span>
 +                      <Button
 +                        icon={<ReloadOutlined aria-hidden />}
 +                        loading={isFetching}
@@ -2249,10 +2354,10 @@ index 4e8cf2f..ab80f93 100644
  	// /panel/api/xray/*.
 diff --git a/internal/web/controller/wl.go b/internal/web/controller/wl.go
 new file mode 100644
-index 0000000..ca605b8
+index 0000000..7154bb9
 --- /dev/null
 +++ b/internal/web/controller/wl.go
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,45 @@
 +package controller
 +
 +import (
@@ -2275,6 +2380,8 @@ index 0000000..ca605b8
 +
 +func (a *WlController) initRouter(g *gin.RouterGroup) {
 +	g.GET("/servers", a.servers)
++	g.GET("/rescan", a.rescanStatus)
++	g.POST("/rescan", a.rescan)
 +	g.POST("/settings", a.saveSettings)
 +}
 +
@@ -2295,6 +2402,58 @@ index 0000000..ca605b8
 +	}
 +	overview, err := a.wlService.GetOverview()
 +	jsonObj(c, overview, err)
++}
+diff --git a/internal/web/controller/wl_rescan.go b/internal/web/controller/wl_rescan.go
+new file mode 100644
+index 0000000..0e63038
+--- /dev/null
++++ b/internal/web/controller/wl_rescan.go
+@@ -0,0 +1,46 @@
++package controller
++
++import (
++	"context"
++	"encoding/json"
++	"errors"
++	"os/exec"
++	"time"
++
++	"github.com/gin-gonic/gin"
++)
++
++type wlRunState struct {
++	State  string `json:"state"`
++	Source string `json:"source"`
++	Count  int    `json:"count"`
++}
++
++func wlRun(c *gin.Context, action, source string) {
++	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
++	defer cancel()
++	output, err := exec.CommandContext(ctx, "/usr/local/libexec/x-ui-wl-rescan", action, source).Output()
++	if err != nil {
++		jsonObj(c, nil, errors.New("WL rescan coordinator unavailable"))
++		return
++	}
++	var status wlRunState
++	if err := json.Unmarshal(output, &status); err != nil {
++		jsonObj(c, nil, errors.New("invalid WL rescan status"))
++		return
++	}
++	jsonObj(c, status, nil)
++}
++
++func (a *WlController) rescanStatus(c *gin.Context) { wlRun(c, "status", "") }
++
++func (a *WlController) rescan(c *gin.Context) {
++	var request struct {
++		Source string `json:"source"`
++	}
++	if c.ShouldBindJSON(&request) != nil || (request.Source != "all" && request.Source != "home" && request.Source != "reserve") {
++		jsonObj(c, nil, errors.New("invalid checker selection"))
++		return
++	}
++	wlRun(c, "start", request.Source)
 +}
 diff --git a/internal/web/entity/wl.go b/internal/web/entity/wl.go
 new file mode 100644
@@ -2922,10 +3081,10 @@ index 0000000..c515228
 +}
 diff --git a/internal/web/service/wl_settings.go b/internal/web/service/wl_settings.go
 new file mode 100644
-index 0000000..fa83eb6
+index 0000000..ee7dc03
 --- /dev/null
 +++ b/internal/web/service/wl_settings.go
-@@ -0,0 +1,973 @@
+@@ -0,0 +1,981 @@
 +package service
 +
 +import (
@@ -3511,6 +3670,14 @@ index 0000000..fa83eb6
 +		return populateWlSource(src, raw, err)
 +	}
 +	path := s.wlLocationPath(dir, cfg.Location)
++	if cfg.Builtin && (cfg.ID == "home" || cfg.ID == "reserve") {
++		manualPath := filepath.Join(dir, "wl-manual-"+cfg.ID+".json")
++		current, currentErr := os.Stat(path)
++		manual, manualErr := os.Stat(manualPath)
++		if currentErr == nil && manualErr == nil && manual.ModTime().After(current.ModTime()) {
++			path = manualPath
++		}
++	}
 +	src.Path = path
 +	if path == "" {
 +		return populateWlSource(src, nil, fmt.Errorf("location is empty"))
@@ -4359,7 +4526,7 @@ index 037eed5..8245af3 100644
    },
    "tgbot": {
 diff --git a/internal/web/translation/en-US.json b/internal/web/translation/en-US.json
-index 112e916..1afebe6 100644
+index 112e916..df9d7ee 100644
 --- a/internal/web/translation/en-US.json
 +++ b/internal/web/translation/en-US.json
 @@ -133,7 +133,8 @@
@@ -4372,12 +4539,13 @@ index 112e916..1afebe6 100644
    },
    "pages": {
      "login": {
-@@ -2811,6 +2812,171 @@
+@@ -2811,6 +2812,172 @@
        "visit": "Visit",
        "yourBrand": "Your brand here",
        "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
 +    },
 +    "wl": {
++      "rescan": {"source": "Scan from", "all": "Both checkers", "button": "Rescan", "running": "Scan in progress", "done": "Published profiles: {{count}}", "failed": "Scan failed", "unavailable": "Checkers unavailable"},
 +      "title": "White Lists",
 +      "subtitle": "Servers selected by the home and reserve WL checkers",
 +      "sources": {
@@ -5475,7 +5643,7 @@ index 564ec53..e3f8171 100644
    },
    "tgbot": {
 diff --git a/internal/web/translation/ru-RU.json b/internal/web/translation/ru-RU.json
-index c46c05e..a38a843 100644
+index c46c05e..437ddf2 100644
 --- a/internal/web/translation/ru-RU.json
 +++ b/internal/web/translation/ru-RU.json
 @@ -133,7 +133,8 @@
@@ -5488,12 +5656,13 @@ index c46c05e..a38a843 100644
    },
    "pages": {
      "login": {
-@@ -2811,6 +2812,171 @@
+@@ -2811,6 +2812,172 @@
        "visit": "Перейти",
        "yourBrand": "Здесь может быть ваш бренд",
        "yourBrandText": "Покажите свою компанию тысячам администраторов серверов, которые каждый день открывают 3X-UI."
 +    },
 +    "wl": {
++      "rescan": {"source": "Где пересканировать", "all": "Оба чекера", "button": "Пересканировать", "running": "Идёт проверка", "done": "Опубликовано профилей: {{count}}", "failed": "Проверка завершилась ошибкой", "unavailable": "Чекеры не подключены"},
 +      "title": "Белые списки",
 +      "subtitle": "Серверы, отобранные домашним и резервным WL-чекером",
 +      "sources": {
@@ -6776,3 +6945,287 @@ index 960ad24..b1a8000 100644
      }
    },
    "tgbot": {
+diff --git a/scripts/test_wl_rescan.py b/scripts/test_wl_rescan.py
+new file mode 100644
+index 0000000..97f1d39
+--- /dev/null
++++ b/scripts/test_wl_rescan.py
+@@ -0,0 +1,48 @@
++import importlib.util
++import tempfile
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++
++spec = importlib.util.spec_from_file_location('coordinator', Path(__file__).with_name('wl-rescan.py'))
++jobs = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(jobs)
++
++def sample(i, speed, title='test'):
++    return {'uri': f'vless://sample@node{i}.example:443#{title}', 'speed_mbps': speed, 'ttfb_ms': 100}
++
++class TestRescan(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory()
++        self.addCleanup(directory.cleanup)
++        jobs.ROOT = jobs.WL = Path(directory.name)
++
++    def test_limit_speed_and_duplicate(self):
++        items = [sample(i, i) for i in range(1,13)]
++        ranked = jobs.rank([items, [sample(5, 80, 'other')]])
++        self.assertEqual(len(ranked), 10)
++        self.assertEqual(ranked[0], sample(5, 80, 'other')['uri'])
++        self.assertNotIn(sample(5, 5)['uri'], ranked)
++
++    def test_stale_report_and_duplicate_start(self):
++        jobs.handle('start', 'all')
++        token = jobs.handle('poll','home')['id']
++        self.assertEqual(jobs.handle('start','home')['source'],'all')
++        jobs.handle('finish','home',{'id':'expired','rows':[sample(1,2)]})
++        self.assertEqual(jobs.handle('poll','home')['id'],token)
++        jobs.handle('finish','home',{'id':token,'rows':[]})
++        self.assertEqual(jobs.handle('status','')['state'],'failed')
++
++    def test_rollback_on_failed_probe(self):
++        dest=jobs.WL/'wl_links.txt'
++        dest.write_text('previous')
++        jobs.handle('start','reserve')
++        token=jobs.handle('poll','reserve')['id']
++        jobs.handle('finish','reserve',{'id':token,'rows':[sample(1,2)]})
++        with patch.object(jobs.subprocess,'run',side_effect=OSError()):
++            self.assertEqual(jobs.handle('publish','')['state'],'failed')
++        self.assertEqual(dest.read_text(),'previous')
++
++if __name__ == '__main__':
++    unittest.main()
++
+diff --git a/scripts/wl-rescan-worker.py b/scripts/wl-rescan-worker.py
+new file mode 100644
+index 0000000..1637f7e
+--- /dev/null
++++ b/scripts/wl-rescan-worker.py
+@@ -0,0 +1,80 @@
++#!/usr/bin/python3
++"""Run the installed checker on its current selection, with a private empty cache."""
++import contextlib
++import fcntl
++import json
++import os
++import runpy
++import subprocess
++import sys
++import tempfile
++from pathlib import Path
++
++CONFIG = Path("/etc/x-ui/wl-rescan-worker.json")
++COORDINATOR = "/usr/local/libexec/x-ui-wl-rescan"
++
++
++def exchange(source, packet):
++    action = packet["action"]
++    if source == "reserve":
++        cmd = [COORDINATOR, action, source]
++    else:
++        cfg = runpy.run_path(json.loads(CONFIG.read_bytes())["push"])
++        cmd = ["ssh", "-T", "-i", cfg["KEY"], "-p", "22", "-o", "BatchMode=yes",
++               "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
++               "-o", "ConnectTimeout=8", cfg["REMOTE"]]
++    result = subprocess.run(cmd, input=json.dumps(packet), capture_output=True,
++                            text=True, timeout=30, check=True)
++    return json.loads(result.stdout)
++
++
++def measure(source):
++    checker = Path(json.loads(CONFIG.read_bytes())["checker"])
++    directory = checker.parent
++    sys.path.insert(0, str(directory))
++    code = runpy.run_path(str(checker))
++    run = code["run_check"]
++    env = run.__globals__
++    status = json.loads(Path(env["OUT_JSON"]).read_bytes())
++    selection = [row["uri"] for row in status["selected"][:10]]
++    if not selection:
++        return []
++    with tempfile.TemporaryDirectory(prefix="wl-measure-") as private:
++        for key in ("OUT_TXT", "OUT_JSON", "SUBS_CACHE", "SPEED_CACHE", "RANK_HISTORY", "FRESHNESS", "REMOTE_PUSH_TS"):
++            if key in env:
++                env[key] = str(Path(private) / Path(env[key]).name)
++        env["STATE_DIR"] = private
++        env["load_wl_sources"] = lambda: [("manual", ["current-selection"])]
++        def input_list(name, timeout=10):
++            if name != "current-selection":
++                raise ValueError("unexpected source")
++            return "\n".join(selection)
++        env["fetch_url"] = input_list
++        with open(os.devnull, "w") as log, contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
++            run()
++        return json.loads(Path(env["OUT_JSON"]).read_bytes())["selected"]
++
++
++def main(source):
++    if source not in ("home", "reserve"):
++        raise ValueError("unknown checker")
++    task = exchange(source, {"action": "poll"})
++    if not task.get("id"):
++        return
++    lock = json.loads(CONFIG.read_bytes())["lock"]
++    with open(lock, "a") as fp:
++        try:
++            fcntl.flock(fp, fcntl.LOCK_EX | fcntl.LOCK_NB)
++        except BlockingIOError:
++            return
++        try:
++            rows = measure(source)
++        except Exception:
++            rows = []
++        exchange(source, {"action": "finish", "id": task["id"], "rows": rows})
++
++
++if __name__ == "__main__":
++    os.umask(0o077)
++    main(sys.argv[1])
++
+diff --git a/scripts/wl-rescan.py b/scripts/wl-rescan.py
+new file mode 100644
+index 0000000..e4da8fa
+--- /dev/null
++++ b/scripts/wl-rescan.py
+@@ -0,0 +1,138 @@
++#!/usr/bin/python3
++"""Coordinate a single manual WL run. Only local adapters can submit reports."""
++import contextlib
++import fcntl
++import json
++import math
++import os
++import subprocess
++import sys
++import tempfile
++import time
++import uuid
++from pathlib import Path
++from urllib.parse import urlsplit
++
++ROOT = Path(os.environ.get("WL_JOB_DIR", "/var/lib/x-ui-wl-rescan"))
++WL = Path(os.environ.get("XUI_WL_STATUS_DIR", "/var/lib/wl-sub"))
++TARGETS = {"all": ["home", "reserve"], "home": ["home"], "reserve": ["reserve"]}
++TIMEOUT = 1500
++
++
++def save(path, data, mode=0o600):
++    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".rescan-")
++    try:
++        with os.fdopen(fd, "wb") as fp:
++            fp.write(data)
++            os.fchmod(fp.fileno(), mode)
++            fp.flush()
++            os.fsync(fp.fileno())
++        os.replace(tmp, path)
++    finally:
++        Path(tmp).unlink(missing_ok=True)
++
++
++@contextlib.contextmanager
++def locked():
++    with (ROOT / "lock").open("a") as fp:
++        fcntl.flock(fp, fcntl.LOCK_EX)
++        yield
++
++
++def read_job():
++    path = ROOT / "job.json"
++    job = json.loads(path.read_bytes()) if path.exists() else {"state": "idle"}
++    if job["state"] == "running" and time.time() - job["started"] > TIMEOUT:
++        job["state"] = "failed"
++        store_job(job)
++    return job
++
++
++def store_job(job):
++    save(ROOT / "job.json", json.dumps(job).encode())
++
++
++def rank(reports):
++    best = {}
++    for rows in reports:
++        for row in rows:
++            uri = str(row.get("uri", "")).strip()
++            if not uri.startswith("vless://") or any(ord(c) < 33 or ord(c) == 127 for c in uri):
++                continue
++            url = urlsplit(uri)
++            if not url.hostname or not url.port or not url.username:
++                continue
++            speed = float(row.get("speed_mbps") or 0)
++            if not math.isfinite(speed) or speed <= 0:
++                continue
++            def latency(key):
++                value = float(row.get(key) or 0)
++                return value if math.isfinite(value) and value > 0 else math.inf
++            score = (-speed, latency("ttfb_ms"), latency("tcp_ms"), uri)
++            key = uri.partition("#")[0]
++            if key not in best or score < best[key]:
++                best[key] = score
++    return [entry[-1] for entry in sorted(best.values())[:10]]
++
++
++def handle(action, arg, payload=None):
++    with locked():
++        job = read_job()
++        if action == "start" and job["state"] != "running":
++            if arg not in TARGETS:
++                raise ValueError("unknown checker")
++            job = dict(state="running", id=uuid.uuid4().hex, started=time.time(),
++                       source=arg, reports={}, count=0)
++            store_job(job)
++        if action in ("poll", "finish"):
++            if arg not in ("home", "reserve"):
++                raise ValueError("unknown worker")
++            if job["state"] != "running" or arg not in TARGETS[job["source"]] or arg in job["reports"]:
++                return {}
++            if action == "poll":
++                return {"id": job["id"]}
++            if payload.get("id") != job["id"]:
++                return {}
++            rows = payload.get("rows")
++            if not isinstance(rows, list) or not 1 <= len(rows) <= 10 or not rank([rows]):
++                job["state"] = "failed"
++            else:
++                job["reports"][arg] = rows
++            store_job(job)
++        if action == "publish" and job["state"] == "running":
++            if all(name in job["reports"] for name in TARGETS[job["source"]]):
++                lines = rank(job["reports"].values())
++                if not lines:
++                    job["state"] = "failed"
++                else:
++                    dest = WL / "wl_links.txt"
++                    mode = dest.stat().st_mode & 0o777
++                    old = dest.read_bytes()
++                    data = ("\n".join(lines)+"\n").encode()
++                    save(ROOT / "previous-links.txt", old)
++                    save(dest, data, mode)
++                    try:
++                        subprocess.run(["systemctl", "start", "wl-sub-freshness.service"],
++                                       check=True, timeout=45, stdout=subprocess.DEVNULL)
++                        probe = json.loads((WL / "wl_freshness.json").read_bytes())["client"]
++                        if probe["result"] != "ok" or probe["wl_count"] != len(lines) or dest.read_bytes() != data:
++                            raise ValueError("subscription verification failed")
++                        for name, rows in job["reports"].items():
++                            snapshot = {"updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "selected": rows}
++                            save(WL / ("wl-manual-" + name + ".json"), json.dumps(snapshot).encode())
++                        job.update(state="done", count=len(lines))
++                    except Exception:
++                        if dest.read_bytes() == data:
++                            save(dest, old, mode)
++                        job["state"] = "failed"
++                store_job(job)
++        return {key: job.get(key) for key in ("state", "source", "count")}
++
++
++if __name__ == "__main__":
++    os.umask(0o077)
++    ROOT.mkdir(mode=0o700, exist_ok=True)
++    action = sys.argv[1]
++    packet = json.load(sys.stdin) if action == "finish" else None
++    print(json.dumps(handle(action, sys.argv[2] if len(sys.argv) > 2 else "", packet)))
++
