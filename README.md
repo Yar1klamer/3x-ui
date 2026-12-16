@@ -1,26 +1,9 @@
-# 3x-ui WL-форк — редактируемая вкладка «Белые списки»
+<div align="center">
 
-Форк [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 с добавленным разделом **«Белые списки» (WL)** в панели. Ниже идёт документация upstream 3x-ui; добавления WL описаны здесь и в [WL-TAB.md](WL-TAB.md).
+| [3x-ui WL-форк](https://github.com/Yar1klamer/3x-ui) | [WL-чекер и агрегатор](https://github.com/Yar1klamer/wl-checker) | [Установщик (3xui-cascade)](https://github.com/Yar1klamer/3xui-cascade) | [Скрипт WL-вкладки](https://github.com/Yar1klamer/3xui-cascade/blob/main/scripts/install-wl-tab.sh) | [Документация WL](WL-TAB.md) |
+|---|---|---|---|---|
 
-## Что добавляет WL-вкладка
-
-- **Редактируемые чекеры и источники** — источники-чекеры `file` и `http` добавляются, удаляются и выключаются прямо из панели (`GET /panel/api/wl/servers`, `POST /panel/api/wl/settings`).
-- **Полные настройки `wl-checker` из панели** — лимиты, потоки, TTL, индекс, push и приоритет источников; пишутся в `checker_config.json` в `XUI_WL_STATUS_DIR` (по умолчанию `/var/lib/wl-sub`).
-- **Свои подписки** — `extra_sources` (ID + список URL) настраиваются в интерфейсе.
-- **Пресеты приоритета** — комбинируемые веса пинга, страны и скорости, список стран и лимит серверов; пресет по умолчанию и необязательный override через `?wl_preset=`.
-- **WL по пользователям** — у каждого клиента (`subId`) свой переключатель WL и пресет, плюс значение по умолчанию для новых пользователей.
-- **Статистика использования** — кто запрашивал подписку, когда, с WL или без, какой пресет и сколько WL-серверов получил.
-- **WL в подписках** — отобранные WL-ссылки добавляются в `/sub/<subId>` (base64/loon) и сортируются по выбранному пресету.
-
-Парные репозитории: [wl-checker](https://github.com/Yar1klamer/wl-checker) (чекер, приёмник, агрегатор подписок) и [3xui-cascade](https://github.com/Yar1klamer/3xui-cascade) (скрипты развёртывания). Патч против upstream, список файлов и информация о сборке: [patches/wl-tab.patch](patches/wl-tab.patch), [CHANGED-FILES.md](CHANGED-FILES.md), [BUILD.md](BUILD.md).
-
-<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="Вкладка «Белые списки» — десктоп" width="900"></p>
-<p align="center"><img src="docs/public/images/wl-tab-menu.png" alt="«Белые списки» в меню панели" width="420"></p>
-
-> [!NOTE]
-> Вкладка не меняет базу данных панели и конфиг Xray и ничего не перезапускает: она только читает файлы состояния чекеров и пишет `panel-settings.json`, `checker_config.json` и `wl-usage.json` в `XUI_WL_STATUS_DIR`. Остальной код — upstream [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui).
-
-[Русский](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Türkçe](/README.tr_TR.md) | [English (upstream)](https://github.com/MHSanaei/3x-ui/blob/main/README.md)
+</div>
 
 <p align="center">
   <picture>
@@ -30,46 +13,140 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MHSanaei/3x-ui/releases"><img src="https://img.shields.io/github/v/release/mhsanaei/3x-ui" alt="Release"></a>
-  <a href="https://github.com/MHSanaei/3x-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/mhsanaei/3x-ui/release.yml.svg" alt="Build"></a>
-  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/mhsanaei/3x-ui.svg" alt="GO Version"></a>
-  <a href="https://github.com/MHSanaei/3x-ui/releases/latest"><img src="https://img.shields.io/github/downloads/mhsanaei/3x-ui/total.svg" alt="Downloads"></a>
+  <a href="https://github.com/Yar1klamer/3x-ui/releases"><img src="https://img.shields.io/github/v/release/Yar1klamer/3x-ui?include_prereleases" alt="Release"></a>
+  <a href="https://github.com/Yar1klamer/3x-ui/actions"><img src="https://img.shields.io/github/actions/workflow/status/Yar1klamer/3x-ui/release.yml.svg" alt="Build"></a>
+  <a href="#"><img src="https://img.shields.io/github/go-mod/go-version/Yar1klamer/3x-ui.svg" alt="GO Version"></a>
   <a href="https://www.gnu.org/licenses/gpl-3.0.en.html"><img src="https://img.shields.io/badge/license-GPL%20V3-blue.svg?longCache=true" alt="License"></a>
-  <a href="https://pkg.go.dev/github.com/mhsanaei/3x-ui/v3"><img src="https://pkg.go.dev/badge/github.com/mhsanaei/3x-ui/v3.svg" alt="Go Reference"></a>
-  <a href="https://docs.sanaei.dev"><img src="https://img.shields.io/badge/docs-docs.sanaei.dev-22d3ee" alt="Documentation"></a>
+  <a href="https://github.com/Yar1klamer/3xui-cascade"><img src="https://img.shields.io/badge/installer-3xui--cascade-22c55e" alt="3xui-cascade"></a>
+  <a href="https://github.com/Yar1klamer/wl-checker"><img src="https://img.shields.io/badge/checker-wl--checker-0ea5e9" alt="wl-checker"></a>
 </p>
 
-**3X-UI** — продвинутая веб-панель управления с открытым исходным кодом для управления серверами [Xray-core](https://github.com/XTLS/Xray-core). Она предоставляет аккуратный многоязычный интерфейс для развёртывания, настройки и мониторинга широкого спектра протоколов прокси и VPN — от одного VPS до развёртываний с несколькими узлами.
+[Русский](/README.md) | [فارسی](/README.fa_IR.md) | [العربية](/README.ar_EG.md) | [中文](/README.zh_CN.md) | [Español](/README.es_ES.md) | [Türkçe](/README.tr_TR.md) | [English (upstream)](https://github.com/MHSanaei/3x-ui/blob/main/README.md)
 
-Созданный как улучшенный форк оригинального проекта X-UI, 3X-UI добавляет более широкую поддержку протоколов, повышенную стабильность, учёт трафика по каждому клиенту и множество функций для удобства использования.
+# 3x-ui — WL Edition (вкладка «Белые списки» + экосистема)
+
+**3x-ui WL Edition** — форк [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) v3.12.0 со встроенным разделом **«Белые списки» (WL)**, ручной перепроверкой узлов, приоритетными пресетами, статистикой выдачи подписок и связкой с внешним чекером и каскадным автоустановщиком.
+
+При обновлении или переходе на форк база `/etc/x-ui/x-ui.db`, TLS-сертификаты, входящие подключения, клиенты, UUID и существующие подписки полностью сохраняются.
+
+> [!NOTE]
+> Вкладка «Белые списки» не меняет базу данных панели и конфиг Xray и ничего не перезапускает: она только читает статусы чекеров и атомарно пишет `panel-settings.json`, `checker_config.json`, `wl-usage.json` и `wl-manual-*.json` в `XUI_WL_STATUS_DIR` (по умолчанию `/var/lib/wl-sub`).
+
+## Что добавлено в нашем форке (все улучшения и ссылки)
+
+| Возможность | Что делает | Ссылки |
+|---|---|---|
+| **Вкладка «Белые списки»** | Отдельный раздел в меню и command palette: обзор серверов, статусы свежести публикации и HTTPS-зонда, фильтры по источникам, копирование URI | [`WL-TAB.md`](WL-TAB.md) · [`WlPage.tsx`](frontend/src/pages/wl/WlPage.tsx) · [`wl.go`](internal/web/service/wl.go) |
+| **Редактор чекеров и источников** | Добавление, удаление и включение источников `file` / `http`, свои подписки `extra_sources`, полное управление настройками `wl-checker` прямо из UI через `checker_config.json` | [`wl.go` (API)](internal/web/controller/wl.go) · [`wl_settings.go`](internal/web/service/wl_settings.go) · [`entity/wl.go`](internal/web/entity/wl.go) |
+| **Кнопка «Пересканировать»** | Ручная перепроверка последних 10 профилей с пустым кэшем по выбранному чекеру (`Оба чекера` / `Домашний` / `Резервный`), публикация топ-10 по скорости и автооткат при сбое пробы | [`wl_rescan.go`](internal/web/controller/wl_rescan.go) · [`wl-rescan.py`](scripts/wl-rescan.py) · [`wl-rescan-worker.py`](scripts/wl-rescan-worker.py) · [`подробнее`](WL-TAB.md#ручная-перепроверка-wl) |
+| **Пресеты, тумблеры и статистика** | Комбинируемые веса пинга/страны/скорости, фильтр стран, выбор пресета через `?wl_preset=`, индивидуальный тумблер WL по `subId` и аудит запросов `wl-usage.json` | [`sub/controller.go`](internal/sub/controller.go) · [`WL-TAB.md`](WL-TAB.md#как-работает) |
+| **Автономный WL-чекер и агрегатор** | Вынесенный многопоточный чекер (TCP → Xray 204 → скорость → YouTube → геовыход), 48-ч история устойчивости, кэш, push на VPS и агрегатор подписок | [**Yar1klamer/wl-checker**](https://github.com/Yar1klamer/wl-checker) · [архитектура](https://github.com/Yar1klamer/wl-checker/blob/main/docs/ARCHITECTURE.md) · [схемы JSON](https://github.com/Yar1klamer/wl-checker/blob/main/docs/schemas.md) |
+| **Каскадный установщик РФ–NL** | Авторазвёртывание `3x-ui` + `Xray` + `nginx` TLS + `VLESS+XHTTP` через UDS, маршрутизация РФ (прямой выход) и зарубежного трафика через exit-узел, генератор/клонер сайта-заглушки, бэкапы | [**Yar1klamer/3xui-cascade**](https://github.com/Yar1klamer/3xui-cascade) · [установка](https://github.com/Yar1klamer/3xui-cascade#readme) · [`doctor.sh`](https://github.com/Yar1klamer/3xui-cascade/blob/main/scripts/doctor.sh) |
+| **Установщик WL-сборки поверх панели** | Скрипт безопасной подмены бинарника `x-ui` на WL-форк с проверкой SHA-256/ELF, healthcheck и автооткатом | [`install-wl-tab.sh`](https://github.com/Yar1klamer/3xui-cascade/blob/main/scripts/install-wl-tab.sh) |
+| **Переносимый патч и сборка** | Чистый diff против `MHSanaei/3x-ui` `59c9bdfb`, список затронутых файлов, параметры сборки и контрольные суммы | [`patches/wl-tab.patch`](patches/wl-tab.patch) · [`CHANGED-FILES.md`](CHANGED-FILES.md) · [`BUILD.md`](BUILD.md) · [`verify-checksums.sh`](scripts/verify-checksums.sh) |
+
+<p align="center"><img src="docs/public/images/wl-tab-desktop.png" alt="Вкладка «Белые списки» — десктоп" width="900"></p>
+<p align="center"><img src="docs/public/images/wl-tab-menu.png" alt="«Белые списки» в меню панели" width="420"></p>
+
+## Как проверить, что установлен WL-форк
+
+- В боковом меню панели (и в поиске по `Ctrl+K`) есть пункт **«Белые списки»** (`/panel/wl`).
+- Эндпоинты `GET /panel/api/wl/servers` и `GET /panel/api/wl/rescan` отвечают JSON с `success: true` (при авторизованной сессии панели).
+- По SSH команда `x-ui` открывает меню управления панелью (если `command not found` — панель не установлена или запущена в Docker).
+
+## Установка и обновление
 
 > [!IMPORTANT]
-> Этот проект предназначен только для личного использования. Пожалуйста, не используйте его в незаконных целях или в производственной среде.
+> Данные `/etc/x-ui/x-ui.db`, сертификаты, входящие, клиенты и подписки при установке и обновлении сохраняются.
 
-## Возможности
+### 1. Развёртывание сервера и каскада РФ–NL ([Yar1klamer/3xui-cascade](https://github.com/Yar1klamer/3xui-cascade))
 
-- **Многопротокольные входящие подключения** — VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG, TUIC v5, Hysteria2, MTProto, HTTP, SOCKS (Mixed), Dokodemo-door / Tunnel и TUN.
-- **Современные транспорты и безопасность** — TCP (Raw), mKCP, WebSocket, gRPC, HTTPUpgrade и XHTTP, защищённые с помощью TLS, XTLS и REALITY.
-- **Встроенный AmneziaWG** — устойчивый к DPI WireGuard работает прямо в панели на сетевом стеке в пространстве пользователя: без модуля ядра, DKMS и дополнительных пакетов.
-- **Нативный TUIC v5** — Go QUIC-сервер работает внутри процесса панели. Трафик маршрутизируется через Xray, а учёт ведётся по клиентам. На сервере доступны BBR и New Reno; CUBIC сохраняется в профиле клиента, но на сервере пока использует New Reno.
-- **MTProto-прокси** — секреты FakeTLS, ad-tag и квоты для каждого клиента применяются на лету, не разрывая существующие соединения.
-- **Fallback** — обслуживание нескольких протоколов на одном порту (например, VLESS и Trojan на 443) с помощью функции fallback в Xray.
-- **Управление по каждому клиенту** — квоты трафика, даты истечения, лимиты IP с исключениями для доверенных адресов, лимиты устройств (HWID), запланированные циклы продления, статус «онлайн» в реальном времени, а также ссылки для общего доступа, QR-коды и подписки в один клик.
-- **Статистика трафика** — по каждому входящему, по каждому клиенту и по каждому исходящему, с возможностью сброса.
-- **Поддержка нескольких узлов** — управление и масштабирование на несколько серверов из одной панели, включая клонирование входящих на другие узлы.
-- **Исходящие подключения и маршрутизация** — WARP, NordVPN, PIA, пользовательские правила маршрутизации, балансировщики нагрузки с переключением между балансировщиками и цепочки исходящих прокси. Встроенные категории geosite и geoip можно просматривать прямо в редакторе правил.
-- **Встроенный сервер подписок** — вывод в форматах raw, JSON и Clash, выбираемый автоматически по User-Agent клиента, а также [пользовательские шаблоны страниц](docs/custom-subscription-templates.md).
-- **Telegram- и Discord-боты** для удалённого мониторинга и управления.
-- **RESTful API** с токенами ограниченной области действия и необязательным сроком действия, а также справочником API внутри панели.
-- **Устанавливаемая панель (PWA)** — закрепите 3X-UI на рабочем столе или главном экране телефона.
-- **Гибкое хранилище** — SQLite (по умолчанию) или PostgreSQL.
-- **14 языков интерфейса** с тёмной и светлой темами.
-- **Интеграция с Fail2ban** для применения лимитов IP по каждому клиенту.
+Рекомендуемый способ для новых серверов (standalone, выходной `exit` за рубежом или входной `entry` в РФ с `nginx` + `VLESS XHTTP`):
 
-## Скриншоты
+```bash
+git clone https://github.com/Yar1klamer/3xui-cascade.git
+cd 3xui-cascade
+chmod +x install.sh scripts/*.sh
+sudo ./install.sh --mode standalone --domain node.example.com --email admin@example.com
+```
+
+Установка WL-сборки поверх уже развёрнутой панели с бэкапом и откатом ([`install-wl-tab.sh`](https://github.com/Yar1klamer/3xui-cascade/blob/main/scripts/install-wl-tab.sh)):
+
+```bash
+sudo ./scripts/install-wl-tab.sh --binary /path/to/x-ui-wl
+```
+
+### 2. Тихое обновление форка (без сброса порта, логина и БД)
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/Yar1klamer/3x-ui/main/update.sh)
+```
+
+Останавливает панель, скачивает архив релиза из `Yar1klamer/3x-ui`, проверяет `.sha256` и перезапускает `x-ui`.
+
+### 3. Интерактивная установка форка
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/Yar1klamer/3x-ui/main/install.sh)
+```
+
+Чтобы установить `dev-latest` (скользящую сборку из ветки `main`):
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/Yar1klamer/3x-ui/main/install.sh) dev-latest
+```
+
+> [!TIP]
+> Скрипты `install.sh` и `update.sh` скачивают готовые архивы из [Releases этого форка](https://github.com/Yar1klamer/3x-ui/releases). Чтобы архивы `dev-latest` собирались автоматически на каждый коммит, включите workflow во вкладке [Actions](https://github.com/Yar1klamer/3x-ui/actions) (либо соберите бинарник из исходников ниже).
+
+### 4. Сборка из исходников или наложение патча
+
+Требуются Go (версия из `go.mod`, сейчас `1.27.5`) и Node.js (версия из `.nvmrc`, сейчас `26`):
+
+```bash
+git clone https://github.com/Yar1klamer/3x-ui.git
+cd 3x-ui
+cd frontend && npm ci && npm run build && cd ..
+CGO_ENABLED=1 go build -ldflags "-w -s" -o x-ui .
+```
+
+Подробности сборки и наложения [`patches/wl-tab.patch`](patches/wl-tab.patch) на чистый upstream — в [`WL-TAB.md`](WL-TAB.md) и [`BUILD.md`](BUILD.md).
+
+### 5. Docker
+
+```bash
+git clone https://github.com/Yar1klamer/3x-ui.git
+cd 3x-ui
+docker compose up -d --build
+```
+
+Либо замените образ в `docker-compose.yml` на `ghcr.io/yar1klamer/3x-ui:latest` (при публикации образа через workflow [Docker](.github/workflows/docker.yml)). Для работы Fail2ban по лимитам IP контейнеру нужны `NET_ADMIN` и `NET_RAW`.
+
+## Откат к оригинальной панели
+
+Если нужно вернуться на оригинальную версию [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) (база, клиенты и сертификаты сохраняются):
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/MHSanaei/3x-ui/master/install.sh)
+```
+
+Если WL-сборка устанавливалась через [`install-wl-tab.sh`](https://github.com/Yar1klamer/3xui-cascade/blob/main/scripts/install-wl-tab.sh), используйте откат к сохранённому бэкапу:
+
+```bash
+sudo ./scripts/install-wl-tab.sh --rollback /root/cascade-backups/wl-tab-<UTC>
+```
+
+## Базовые возможности 3X-UI
+
+- **Многопротокольные входящие подключения** — VLESS, VMess, Trojan, Shadowsocks, WireGuard, AmneziaWG (в пространстве пользователя без DKMS), TUIC v5, Hysteria2, MTProto, HTTP, SOCKS, Dokodemo-door и TUN.
+- **Современные транспорты и безопасность** — TCP, mKCP, WebSocket, gRPC, HTTPUpgrade и XHTTP с TLS, XTLS и REALITY.
+- **Управление клиентами и трафиком** — квоты, сроки действия, лимиты IP (Fail2ban), HWID, циклы продления, онлайн-статус, ссылки и QR-коды.
+- **Поддержка нескольких узлов, маршрутизация и балансировщики** — WARP, NordVPN, PIA, правила geosite/geoip, цепочки исходящих прокси.
+- **Встроенный сервер подписок** — raw, JSON, Clash и [пользовательские шаблоны](docs/custom-subscription-templates.md).
+- **Telegram- и Discord-боты**, RESTful API с токенами, PWA, SQLite / PostgreSQL, 14 языков интерфейса.
 
 <details>
-<summary>Нажмите, чтобы развернуть</summary>
+<summary>Скриншоты базового интерфейса 3X-UI</summary>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./media/01-overview-dark.png">
@@ -93,162 +170,23 @@
 
 </details>
 
-## Быстрый старт
+## Поддерживаемые платформы и переменные окружения
 
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
-```
+**ОС:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Arch, Manjaro, openSUSE, Alpine, Windows.
+**Архитектуры:** `amd64` · `386` · `arm64` · `armv7` · `armv6` · `armv5` · `s390x`.
 
-Чтобы установить конкретную версию, добавьте её тег (например, `v3.7.0`):
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.7.0
-```
-
-Чтобы установить скользящую **dev**-сборку (новейший предварительный релиз по каждому коммиту из ветки `main`, а не стабильный релиз), передайте `dev-latest`:
-
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
-```
-
-Во время установки генерируются случайные имя пользователя, пароль и путь доступа. После установки выполните `x-ui`, чтобы открыть меню управления, где можно запускать/останавливать сервис, просматривать или сбрасывать учётные данные для входа, управлять SSL-сертификатами и многое другое.
-
-Каждый файл релиза публикуется вместе с контрольной суммой `.sha256`. И `install.sh`, и программа обновления сверяют архив с этой суммой и прерывают работу при несовпадении.
-
-Полную документацию — установка, настройка, эксплуатация и полный справочник API — смотрите на **[docs.sanaei.dev](https://docs.sanaei.dev/ru)**.
-
-### Автоматическая установка
-
-Установщик также работает в **неинтерактивном** режиме для cloud-init.
-Задайте `XUI_NONINTERACTIVE=1` (или передайте по конвейеру без TTY), и установка пройдёт от начала до конца
-без единого запроса: будут сгенерированы случайные учётные данные и записаны в
-`/etc/x-ui/install-result.env`. Смотрите [`deploy/`](deploy/) для:
-
-- [Cloud-init user-data](deploy/cloud-init/) — автоматическая установка в любом облаке (Hetzner/AWS/DO/Vultr/GCP/Azure/Oracle)
-- [Заметки по Hetzner Cloud](deploy/marketplace/hetzner/) — развёртывание на Hetzner на базе cloud-init
-
-## Поддерживаемые платформы
-
-**Операционные системы:** Ubuntu, Debian, Armbian, Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux, Virtuozzo, Arch, Manjaro, Parch, openSUSE (Tumbleweed / Leap), Alpine и Windows.
-
-**Архитектуры:** `amd64` · `386` · `arm64` (aarch64) · `armv7` · `armv6` · `armv5` · `s390x`.
-
-## Варианты базы данных
-
-3X-UI поддерживает два бэкенда, выбираемых при установке:
-
-- **SQLite** (по умолчанию) — единый файл по пути `/etc/x-ui/x-ui.db`. Без настройки, идеально для небольших и средних развёртываний.
-- **PostgreSQL** — рекомендуется при большом числе клиентов или конфигурациях с несколькими узлами. Установщик может установить PostgreSQL локально за вас или принять DSN к существующему серверу.
-
-Во время выполнения бэкенд выбирается через переменные окружения (установщик записывает их за вас в `/etc/default/x-ui`):
-
-```
-XUI_DB_TYPE=postgres
-XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
-```
-
-### Перенос существующей установки SQLite в PostgreSQL
-
-```bash
-x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
-# затем задайте XUI_DB_TYPE и XUI_DB_DSN в /etc/default/x-ui и перезапустите:
-systemctl restart x-ui
-```
-
-Исходный файл SQLite остаётся нетронутым; удалите его вручную после проверки нового бэкенда.
-
-### Docker
-
-Команда по умолчанию `docker compose up -d` продолжает использовать SQLite. Чтобы запустить со встроенным сервисом PostgreSQL, раскомментируйте две строки переменных окружения `XUI_DB_*` в `docker-compose.yml` и запустите с профилем:
-
-```bash
-docker compose --profile postgres up -d
-```
-
-Образ включает Fail2ban (включён по умолчанию) для применения **лимитов IP** по каждому клиенту. Fail2ban блокирует нарушителей с помощью `iptables`, что требует возможности `NET_ADMIN`. `docker-compose.yml` уже предоставляет её через `cap_add`; если вы вместо этого запускаете контейнер через `docker run`, добавьте возможности самостоятельно, иначе блокировки будут регистрироваться, но никогда не применяться:
-
-```bash
-docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/mhsanaei/3x-ui
-```
-
-## Переменные окружения
+Ключевые переменные окружения для WL-вкладки и БД (полный список — в [документации upstream](https://docs.sanaei.dev/ru/docs/reference/env-vars)):
 
 | Переменная | Описание | По умолчанию |
-| --- | --- | --- |
+|---|---|---|
+| `XUI_WL_STATUS_DIR` | Каталог статусов чекеров, `panel-settings.json`, `checker_config.json`, `wl-usage.json` | `/var/lib/wl-sub` |
+| `WL_JOB_DIR` | Каталог состояния координатора ручной перепроверки `wl-rescan.py` | `/var/lib/x-ui-wl-rescan` |
 | `XUI_DB_TYPE` | Бэкенд базы данных: `sqlite` или `postgres` | `sqlite` |
-| `XUI_DB_DSN` | Строка подключения PostgreSQL (когда `XUI_DB_TYPE=postgres`) | — |
-| `XUI_DB_FOLDER` | Каталог для файла базы данных SQLite | `/etc/x-ui` |
-| `XUI_DB_MAX_OPEN_CONNS` | Максимум открытых соединений (пул PostgreSQL) | — |
-| `XUI_DB_MAX_IDLE_CONNS` | Максимум простаивающих соединений (пул PostgreSQL) | — |
-| `XUI_INIT_WEB_BASE_PATH` | Начальный URI-путь для веб-панели | `/` |
-| `XUI_ENABLE_FAIL2BAN` | Включить применение лимитов IP на основе Fail2ban | `true` |
-| `XUI_LOG_LEVEL` | Уровень логирования (`debug`, `info`, `warning`, `error`) | `info` |
-| `XUI_DEBUG` | Включить режим отладки | `false` |
-| `XUI_TUNNEL_HEALTH_MONITOR` | Включить монитор состояния туннеля (опрашивает URL и перезапускает xray после многократных сбоев; перезапуск отключает всех клиентов) | `false` |
-| `XUI_TUNNEL_HEALTH_PROXY` | Прокси, через который отправляется проба; укажите локальный входящий xray, чтобы проба проверяла туннель (например, `socks5://127.0.0.1:1080`). Пустое значение означает, что проба проверяет только связь с хостом | — |
-| `XUI_TUNNEL_HEALTH_URL` | URL, опрашиваемый для проверки состояния туннеля | `https://www.cloudflare.com/cdn-cgi/trace` |
-| `XUI_TUNNEL_HEALTH_INTERVAL` | Интервал между пробами | `30s` |
-| `XUI_TUNNEL_HEALTH_TIMEOUT` | Таймаут на одну пробу | `10s` |
-| `XUI_TUNNEL_HEALTH_FAILURES` | Число последовательных сбоев до запуска перезапуска | `3` |
-| `XUI_TUNNEL_HEALTH_COOLDOWN` | Минимальная задержка между последовательными перезапусками | `5m` |
-| `NODE_TOKEN_ENCRYPTION` | Шифрование API-токенов узлов при хранении: `off`, `migration` или `required` (без префикса `XUI_`) | `off` |
-| `XUI_NODE_TOKEN_KEY_FILE` | JSON-связка ключей (режим `0600`) с идентификатором активного ключа и 32-байтными ключами в base64 | `/etc/x-ui/node_token_key.json` |
-| `XUI_NODE_TOKEN_KEY` | Один 32-байтный ключ в base64; используется, только если файл ключей не удалось загрузить | — |
+| `XUI_DB_FOLDER` | Каталог для SQLite | `/etc/x-ui` |
+| `XUI_INIT_WEB_BASE_PATH` | Начальный URI-путь веб-панели | `/` |
 
-Полный список — в [справочнике переменных окружения](https://docs.sanaei.dev/ru/docs/reference/env-vars).
+## Благодарности и лицензия
 
-## Поддерживаемые языки
-
-Интерфейс панели доступен на 14 языках:
-
-English · فارسی · العربية · 中文（简体） · 中文（繁體） · Español · Русский · Українська · Türkçe · Tiếng Việt · 日本語 · Bahasa Indonesia · Português (Brasil) · Slovenčina
-
-## Участие в разработке
-
-Вклад приветствуется. Пожалуйста, прочитайте [руководство по участию](/CONTRIBUTING.md), прежде чем открывать issue или pull request.
-
-## Особая благодарность
-
-- [alireza0](https://github.com/alireza0/)
-
-## Благодарности
-
-- [Iran v2ray rules](https://github.com/FDeghy/Iran-v2ray-rules) (Лицензия: **GPL-3.0**): _Улучшенные правила маршрутизации для v2ray/xray и v2ray/xray-clients со встроенными иранскими доменами и фокусом на безопасность и блокировку рекламы._
-- [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) (Лицензия: **GPL-3.0**): _Этот репозиторий содержит автоматически обновляемые правила маршрутизации V2Ray на основе данных о заблокированных доменах и адресах в России._
-
-## Инструменты сообщества
-
-Инструменты и интеграции, созданные сообществом вокруг 3x-ui.
-
-- [terraform-provider-3x-ui](https://github.com/batonogov/terraform-provider-threexui) (Лицензия: **MIT**): _Управление входящими, клиентами, настройками панели и конфигурацией Xray через код с помощью Terraform / OpenTofu._
-- [3X-UI Manager](https://github.com/yukh975/3X-UI-Manager) (Лицензия: **MIT**): _Нативный Android-клиент для 3x-ui — дашборд, входящие, клиенты с QR, узлы и управление несколькими панелями. Доступен в F-Droid._
-- [3x-ui-exporter](https://github.com/nike38rus/3x-ui-exporter) (Лицензия: **MIT**): _Лёгкий экспортер Prometheus и дашборд Grafana для 3x-ui и Xray Core — трафик в реальном времени, активные клиенты, открытые сокеты, балансировщики и состояние задержек._
-
-## Поддержка проекта
-
-**Если этот проект полезен для вас, вы можете поставить ему**:star2:
-
-<a href="https://www.buymeacoffee.com/MHSanaei" target="_blank">
-<img src="./media/default-yellow.png" alt="Buy Me A Coffee" style="height: 70px !important;width: 277px !important;" >
-</a>
-
-</br>
-<a href="https://nowpayments.io/donation/hsanaei" target="_blank" rel="noreferrer noopener">
-   <img src="./media/donation-button-black.svg" alt="Crypto donation button by NOWPayments">
-</a>
-
-## История звёзд
-
-<a href="https://www.star-history.com/?repos=mhsanaei%2F3x-ui&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=mhsanaei/3x-ui&type=date&legend=top-left" />
- </picture>
-</a>
-
-<p align="center">
- <a href="https://www.star-history.com/mhsanaei/3x-ui">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=rank" /></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=MHSanaei/3x-ui&type=trending" /></picture>
- </a>
-</p>
+- Базовая панель: [MHSanaei/3x-ui](https://github.com/MHSanaei/3x-ui) (лицензия **GPL-3.0**, см. [LICENSE](LICENSE)).
+- Ядро: [XTLS/Xray-core](https://github.com/XTLS/Xray-core).
+- Правила маршрутизации: [Russia v2ray rules](https://github.com/runetfreedom/russia-v2ray-rules-dat) и [Iran v2ray rules](https://github.com/FDeghy/Iran-v2ray-rules).
