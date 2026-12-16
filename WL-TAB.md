@@ -141,7 +141,7 @@ cd frontend && npx tsc --noEmit && npm run build
 - Вкладка не запускает проверки и публикацию: запуск, таймеры и push остаются на `wl-checker`
   и systemd; панель только пишет `checker_config.json` и настройки.
 - WL-ссылки добавляются только в основную подписку `/sub/<subId>` (base64/loon);
-  JSON/Clash-эндпоинты не изменяются.
+  JSON/Clash-эндпоинты не изменяются и по умолчанию выключены (`subJsonEnable`/`subClashEnable`).
 - Если `wl-checker` работает на другом хосте, каталог `state_dir` с `checker_config.json`
   нужно расшарить/скопировать или указать `WL_CONFIG`.
 - Скорость и доступность узлов — по данным чекера на момент его прогона.
