@@ -24,3 +24,5 @@
 Новые файлы продублированы в каталоге `new-files/`; актуальный список изменений —
 `new-files/modified-file-lists/changed-files.txt`. Контрольные суммы патча и `new-files/`
 лежат в `scripts/CHECKSUMS.sha256` (проверка: `bash scripts/verify-checksums.sh`).
+`new-files/go.mod` — служебная заглушка модуля, чтобы `go test ./...` не собирал
+снимок `new-files/` как отдельный пакет.

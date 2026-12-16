@@ -24,6 +24,7 @@ SHA-256 `5b674578eab186212ebb825585bc90f8e9f42515425ff8ff3b9ce5a47b6c65c7`.
 | `go test ./internal/web/service` | PASS (чтение статусов, настройки, пресеты, выдача WL) |
 | `go test ./internal/sub` | PASS (WL в подписке и статистика) |
 | `go test ./internal/web -run TestRouteRegistryContract` | PASS (маршруты WL в `endpoints.ts` и OpenAPI) |
+| `go test ./...` (16.12.2026, после `new-files/go.mod` и сборки frontend) | PASS — все пакеты `ok`, без `FAIL` |
 | `npx tsc --noEmit` и `npm run build` (frontend) | OK |
 | `python3 -m pytest -q` в `wl-checker` | 29 passed |
 

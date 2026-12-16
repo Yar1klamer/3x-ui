@@ -8,3 +8,4 @@ fc25e02ae3ef70793d023d3c8b0ac3662ce45fcc6b93e348125266188d9926d2  new-files/inte
 5cc0a80047a7f9e36232d8e83012687b981ee9380f829d9242f44fb6ae047159  new-files/internal/web/service/wl_settings_test.go
 6df6f38f6a2f1db8e89e8d5afec14665f15e28ad186d22c84e081a475b08b723  new-files/internal/web/service/wl_test.go
 caf6314891d06d5efd2c13b3fd94bc045a24ec35eb56c56cba1e98f29c95b10c  new-files/modified-file-lists/changed-files.txt
+c898ef3a6dd1d734edbe8b41de14074a617912202e02e6da96ad42329e142914  new-files/go.mod
