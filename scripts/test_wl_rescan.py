@@ -25,13 +25,37 @@ class TestRescan(unittest.TestCase):
         self.assertNotIn(sample(5, 5)['uri'], ranked)
 
     def test_stale_report_and_duplicate_start(self):
-        jobs.handle('start', 'all')
+        jobs.handle('start', 'home')
         token = jobs.handle('poll','home')['id']
-        self.assertEqual(jobs.handle('start','home')['source'],'all')
+        self.assertEqual(jobs.handle('start','reserve')['source'],'home')
         jobs.handle('finish','home',{'id':'expired','rows':[sample(1,2)]})
         self.assertEqual(jobs.handle('poll','home')['id'],token)
         jobs.handle('finish','home',{'id':token,'rows':[]})
         self.assertEqual(jobs.handle('status','')['state'],'failed')
+
+    def test_all_partial_success_and_both_empty(self):
+        dest=jobs.WL/'wl_links.txt'
+        dest.write_text('previous')
+        freshness=jobs.WL/'wl_freshness.json'
+        freshness.write_text('{"client":{"result":"ok","wl_count":1}}')
+        jobs.handle('start','all')
+        t_home=jobs.handle('poll','home')['id']
+        t_res=jobs.handle('poll','reserve')['id']
+        jobs.handle('finish','reserve',{'id':t_res,'rows':[]})
+        self.assertEqual(jobs.handle('status','')['state'],'running')
+        jobs.handle('finish','home',{'id':t_home,'rows':[sample(1,5)]})
+        with patch.object(jobs.subprocess,'run'):
+            res=jobs.handle('publish','')
+        self.assertEqual(res['state'],'done')
+        self.assertEqual(res['count'],1)
+        self.assertTrue((jobs.WL/'wl-manual-home.json').exists())
+        self.assertFalse((jobs.WL/'wl-manual-reserve.json').exists())
+        jobs.handle('start','all')
+        t_home=jobs.handle('poll','home')['id']
+        t_res=jobs.handle('poll','reserve')['id']
+        jobs.handle('finish','home',{'id':t_home,'rows':[]})
+        jobs.handle('finish','reserve',{'id':t_res,'rows':[]})
+        self.assertEqual(jobs.handle('publish','')['state'],'failed')
 
     def test_rollback_on_failed_probe(self):
         dest=jobs.WL/'wl_links.txt'

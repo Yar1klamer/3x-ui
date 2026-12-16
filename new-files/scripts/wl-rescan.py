@@ -94,10 +94,14 @@ def handle(action, arg, payload=None):
             if payload.get("id") != job["id"]:
                 return {}
             rows = payload.get("rows")
-            if not isinstance(rows, list) or not 1 <= len(rows) <= 10 or not rank([rows]):
+            if not isinstance(rows, list) or len(rows) > 10:
                 job["state"] = "failed"
             else:
-                job["reports"][arg] = rows
+                valid_rows = [row for row in rows if rank([[row]])]
+                if not valid_rows and job["source"] != "all":
+                    job["state"] = "failed"
+                else:
+                    job["reports"][arg] = valid_rows
             store_job(job)
         if action == "publish" and job["state"] == "running":
             if all(name in job["reports"] for name in TARGETS[job["source"]]):
@@ -118,6 +122,8 @@ def handle(action, arg, payload=None):
                         if probe["result"] != "ok" or probe["wl_count"] != len(lines) or dest.read_bytes() != data:
                             raise ValueError("subscription verification failed")
                         for name, rows in job["reports"].items():
+                            if not rows:
+                                continue
                             snapshot = {"updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "selected": rows}
                             save(WL / ("wl-manual-" + name + ".json"), json.dumps(snapshot).encode())
                         job.update(state="done", count=len(lines))

@@ -6955,7 +6955,7 @@ new file mode 100644
 index 0000000..97f1d39
 --- /dev/null
 +++ b/scripts/test_wl_rescan.py
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,72 @@
 +import importlib.util
 +import tempfile
 +import unittest
@@ -6983,13 +6983,37 @@ index 0000000..97f1d39
 +        self.assertNotIn(sample(5, 5)['uri'], ranked)
 +
 +    def test_stale_report_and_duplicate_start(self):
-+        jobs.handle('start', 'all')
++        jobs.handle('start', 'home')
 +        token = jobs.handle('poll','home')['id']
-+        self.assertEqual(jobs.handle('start','home')['source'],'all')
++        self.assertEqual(jobs.handle('start','reserve')['source'],'home')
 +        jobs.handle('finish','home',{'id':'expired','rows':[sample(1,2)]})
 +        self.assertEqual(jobs.handle('poll','home')['id'],token)
 +        jobs.handle('finish','home',{'id':token,'rows':[]})
 +        self.assertEqual(jobs.handle('status','')['state'],'failed')
++
++    def test_all_partial_success_and_both_empty(self):
++        dest=jobs.WL/'wl_links.txt'
++        dest.write_text('previous')
++        freshness=jobs.WL/'wl_freshness.json'
++        freshness.write_text('{"client":{"result":"ok","wl_count":1}}')
++        jobs.handle('start','all')
++        t_home=jobs.handle('poll','home')['id']
++        t_res=jobs.handle('poll','reserve')['id']
++        jobs.handle('finish','reserve',{'id':t_res,'rows':[]})
++        self.assertEqual(jobs.handle('status','')['state'],'running')
++        jobs.handle('finish','home',{'id':t_home,'rows':[sample(1,5)]})
++        with patch.object(jobs.subprocess,'run'):
++            res=jobs.handle('publish','')
++        self.assertEqual(res['state'],'done')
++        self.assertEqual(res['count'],1)
++        self.assertTrue((jobs.WL/'wl-manual-home.json').exists())
++        self.assertFalse((jobs.WL/'wl-manual-reserve.json').exists())
++        jobs.handle('start','all')
++        t_home=jobs.handle('poll','home')['id']
++        t_res=jobs.handle('poll','reserve')['id']
++        jobs.handle('finish','home',{'id':t_home,'rows':[]})
++        jobs.handle('finish','reserve',{'id':t_res,'rows':[]})
++        self.assertEqual(jobs.handle('publish','')['state'],'failed')
 +
 +    def test_rollback_on_failed_probe(self):
 +        dest=jobs.WL/'wl_links.txt'
@@ -7095,7 +7119,7 @@ new file mode 100644
 index 0000000..e4da8fa
 --- /dev/null
 +++ b/scripts/wl-rescan.py
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,144 @@
 +#!/usr/bin/python3
 +"""Coordinate a single manual WL run. Only local adapters can submit reports."""
 +import contextlib
@@ -7192,10 +7216,14 @@ index 0000000..e4da8fa
 +            if payload.get("id") != job["id"]:
 +                return {}
 +            rows = payload.get("rows")
-+            if not isinstance(rows, list) or not 1 <= len(rows) <= 10 or not rank([rows]):
++            if not isinstance(rows, list) or len(rows) > 10:
 +                job["state"] = "failed"
 +            else:
-+                job["reports"][arg] = rows
++                valid_rows = [row for row in rows if rank([[row]])]
++                if not valid_rows and job["source"] != "all":
++                    job["state"] = "failed"
++                else:
++                    job["reports"][arg] = valid_rows
 +            store_job(job)
 +        if action == "publish" and job["state"] == "running":
 +            if all(name in job["reports"] for name in TARGETS[job["source"]]):
@@ -7216,6 +7244,8 @@ index 0000000..e4da8fa
 +                        if probe["result"] != "ok" or probe["wl_count"] != len(lines) or dest.read_bytes() != data:
 +                            raise ValueError("subscription verification failed")
 +                        for name, rows in job["reports"].items():
++                            if not rows:
++                                continue
 +                            snapshot = {"updated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "selected": rows}
 +                            save(WL / ("wl-manual-" + name + ".json"), json.dumps(snapshot).encode())
 +                        job.update(state="done", count=len(lines))
